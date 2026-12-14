@@ -35,6 +35,42 @@
     </div>
   </div>
 
+  <!-- MODAL LIVE KAMERA NOTA (WEBCAM / KAMERA HP LANGSUNG) -->
+  <div x-show="cameraModal.open" x-cloak class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-800 text-sm">Ambil Foto Nota / Kwitansi</h3>
+        </div>
+        <button type="button" @click="closeCameraModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 bg-slate-950 flex flex-col items-center justify-center relative">
+        <video x-ref="notaVideo" autoplay playsinline muted class="w-full max-h-[60vh] rounded-xl object-contain bg-black"></video>
+        <p x-show="cameraModal.error" x-text="cameraModal.error" class="text-xs text-rose-400 text-center mt-2 px-3"></p>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" @click="switchCameraFacing()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Putar Kamera
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" @click="closeCameraModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">
+            Batal
+          </button>
+          <button type="button" @click="captureNotaFromCamera()"
+            class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-sm">
+            <i data-lucide="aperture" class="w-4 h-4"></i> Jepret & Scan OCR
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="min-h-screen flex flex-col md:flex-row">
     <!-- Sidebar Navigation -->
     <aside :class="sidebarCollapsed ? 'md:w-20' : 'md:w-64'"
@@ -253,25 +289,24 @@
                 <div>
                   <h4 class="font-bold text-slate-800 text-sm">Scan Nota / Kwitansi Otomatis (OCR + Google Drive)</h4>
                   <p class="text-xs text-slate-500 mt-0.5">
-                    Ambil foto atau unggah nota. Sistem otomatis mengekstrak <strong>Tanggal</strong>, <strong>Nama Barang/Jasa</strong>, <strong>No. Invoice/Kwitansi</strong>, dan <strong>Total Biaya</strong>, lalu menyimpan fotonya ke Google Drive.
+                    Ambil foto langsung via kamera atau unggah gambar nota. Sistem otomatis mengekstrak <strong>Tanggal</strong>, <strong>Nama Barang/Jasa</strong>, <strong>No. Invoice/Kwitansi</strong>, dan <strong>Total Biaya</strong>, lalu menyimpan fotonya ke Google Drive.
                   </p>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
-                <!-- Input Kamera Langsung (Mobile / Tablet) -->
-                <label class="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                <button type="button" @click="openCameraModal()"
+                  class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                   <i data-lucide="camera" class="w-4 h-4"></i>
                   <span>Foto Nota (Kamera)</span>
-                  <input type="file" accept="image/*" capture="environment" @change="handleNotaUpload($event)" class="hidden" />
-                </label>
+                </button>
 
-                <!-- Input Upload File Gambar -->
-                <label class="cursor-pointer inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                <button type="button" @click="$refs.fileNotaInput.click()"
+                  class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                   <i data-lucide="upload" class="w-4 h-4"></i>
                   <span>Upload Gambar Nota</span>
-                  <input type="file" accept="image/*" @change="handleNotaUpload($event)" class="hidden" />
-                </label>
+                </button>
+                <input type="file" x-ref="fileNotaInput" accept="image/*" @change="handleNotaUpload($event)" class="hidden" />
 
                 <button type="button" x-show="formExp.fotoNotaBase64" @click="clearNotaScan()"
                   class="inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-semibold">
@@ -282,7 +317,6 @@
 
             <!-- Progress Bar & Preview Hasil Scan OCR -->
             <div x-show="ocrState.processing || formExp.fotoNotaBase64" x-transition class="mt-4 pt-4 border-t border-indigo-200/60 grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-              <!-- Thumbnail Bukti Nota -->
               <div x-show="formExp.fotoNotaBase64" class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
                 <img :src="formExp.fotoNotaBase64" alt="Preview Nota" class="w-full max-h-44 object-contain rounded-lg bg-slate-100" />
                 <p class="text-[11px] text-center text-emerald-700 font-semibold mt-1.5 flex items-center justify-center gap-1">
@@ -290,7 +324,6 @@
                 </p>
               </div>
 
-              <!-- Status & Hasil Ekstraksi OCR -->
               <div :class="formExp.fotoNotaBase64 ? 'md:col-span-2' : 'md:col-span-3'" class="space-y-2">
                 <div x-show="ocrState.processing" class="bg-white p-3 rounded-xl border border-indigo-200">
                   <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 mb-1.5">
@@ -970,7 +1003,7 @@
   </div>
 
   <script>
-    // GANTI URL INI DENGAN URL DEPLOYMENT GOOGLE APPS SCRIPT ANDA
+    // URL Web App Google Apps Script Anda
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbxrrf-5WZDL38Z6KEGDL2I0udUW28RA4SwaYuaCSNTzsTtUdZEf7eHi-DMIFBaHJ7Sluw/exec';
 
     function kasApp() {
@@ -989,6 +1022,13 @@
         rabMonthFilter: currentMonth,
         chartBulananInstance: null,
         chartBidangInstance: null,
+
+        cameraModal: {
+          open: false,
+          stream: null,
+          facingMode: 'environment',
+          error: ''
+        },
 
         ocrState: {
           processing: false,
@@ -1100,29 +1140,118 @@
           return found ? found.label : mVal;
         },
 
+        /* ==================== LIVE KAMERA NOTA (WEBRTC / GETUSERMEDIA) ==================== */
+        async openCameraModal() {
+          this.cameraModal.open = true;
+          this.cameraModal.error = '';
+          this.$nextTick(() => lucide.createIcons());
+          await this.startCameraStream();
+        },
+
+        async startCameraStream() {
+          this.stopCameraStream();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this.cameraModal.error = 'Browser tidak mendukung akses kamera langsung (pastikan membuka via HTTPS / GitHub Pages).';
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: this.cameraModal.facingMode },
+                width: { ideal: 1600 },
+                height: { ideal: 1200 }
+              },
+              audio: false
+            });
+            this.cameraModal.stream = stream;
+            if (this.$refs.notaVideo) {
+              this.$refs.notaVideo.srcObject = stream;
+            }
+          } catch (err) {
+            try {
+              const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+              this.cameraModal.stream = fallbackStream;
+              if (this.$refs.notaVideo) {
+                this.$refs.notaVideo.srcObject = fallbackStream;
+              }
+            } catch (err2) {
+              this.cameraModal.error = 'Izin kamera ditolak atau perangkat kamera tidak ditemukan. Silakan izinkan akses kamera pada browser.';
+            }
+          }
+        },
+
+        async switchCameraFacing() {
+          this.cameraModal.facingMode = this.cameraModal.facingMode === 'environment' ? 'user' : 'environment';
+          await this.startCameraStream();
+        },
+
+        stopCameraStream() {
+          if (this.cameraModal.stream) {
+            this.cameraModal.stream.getTracks().forEach(track => track.stop());
+            this.cameraModal.stream = null;
+          }
+        },
+
+        closeCameraModal() {
+          this.stopCameraStream();
+          this.cameraModal.open = false;
+        },
+
+        async captureNotaFromCamera() {
+          const video = this.$refs.notaVideo;
+          if (!video || !video.videoWidth) {
+            alert('Kamera belum siap, tunggu sebentar lalu coba jepret kembali.');
+            return;
+          }
+
+          let w = video.videoWidth;
+          let h = video.videoHeight;
+          const maxWidth = 1400;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, w, h);
+
+          const base64Image = canvas.toDataURL('image/jpeg', 0.85);
+          this.closeCameraModal();
+          await this.processBase64WithOCR(base64Image);
+        },
+
         /* ==================== MODUL SCAN NOTA / KWITANSI (OCR + KOMPRESI) ==================== */
         async handleNotaUpload(event) {
           const file = event.target.files[0];
           if (!file) return;
+          event.target.value = '';
 
+          try {
+            const compressedBase64 = await this.compressImage(file, 1400, 0.85);
+            await this.processBase64WithOCR(compressedBase64);
+          } catch (err) {
+            console.error('Upload Error:', err);
+            alert('Gagal memproses file gambar nota.');
+          }
+        },
+
+        async processBase64WithOCR(base64Image) {
+          this.formExp.fotoNotaBase64 = base64Image;
           this.ocrState = {
             processing: true,
             done: false,
-            progress: 10,
-            statusText: 'Mengompresi gambar nota untuk Drive & OCR...',
+            progress: 15,
+            statusText: 'Menyiapkan pembacaan teks nota...',
             rawText: '',
             showRaw: false
           };
           this.$nextTick(() => lucide.createIcons());
 
           try {
-            // Kompres gambar ke resolusi optimal (lebar maks 1400px) agar OCR tajam & upload Drive cepat
-            const compressedBase64 = await this.compressImage(file, 1400, 0.82);
-            this.formExp.fotoNotaBase64 = compressedBase64;
-            this.$nextTick(() => lucide.createIcons());
-
-            // Jalankan Tesseract OCR (Bahasa Indonesia + Inggris)
-            const result = await Tesseract.recognize(compressedBase64, 'ind+eng', {
+            const result = await Tesseract.recognize(base64Image, 'ind+eng', {
               logger: m => {
                 if (m.status === 'recognizing text') {
                   this.ocrState.statusText = 'Membaca teks nota (OCR)...';
@@ -1144,9 +1273,8 @@
           } catch (err) {
             console.error('OCR Error:', err);
             this.ocrState.processing = false;
-            alert('Foto nota berhasil dilampirkan, namun pembacaan teks otomatis gagal. Silakan isi detail secara manual.');
+            alert('Foto nota berhasil diambil/dilampirkan, namun pembacaan teks otomatis gagal. Silakan isi detail secara manual.');
           }
-          event.target.value = '';
         },
 
         compressImage(file, maxWidth, quality) {
@@ -1184,7 +1312,7 @@
             .map(l => l.trim())
             .filter(l => l.length > 1);
 
-          // 1. EKSTRAKSI TANGGAL (DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, atau DD Bulan YYYY)
+          // 1. EKSTRAKSI TANGGAL
           const monthMap = {
             jan: '01', januari: '01', january: '01',
             feb: '02', februari: '02', february: '02',
@@ -1222,7 +1350,7 @@
             this.formExp.tanggal = detectedDate;
           }
 
-          // 2. EKSTRAKSI NO. INVOICE / KWITANSI / NOTA
+          // 2. EKSTRAKSI NO. INVOICE / KWITANSI
           let detectedInvoice = '';
           const invRegex = /(?:NO\.?\s*(?:NOTA|INVOICE|INV|KWITANSI|BON|STRUK|FAKTUR|REF)?|INVOICE|INV|KWITANSI|NOTA)\s*[:\-#]?\s*([A-Z0-9\/\-\.]{3,25})/i;
           for (const line of lines) {
@@ -1238,9 +1366,7 @@
 
           // 3. EKSTRAKSI TOTAL BIAYA (BIAYA AKHIR)
           const parseIdrNumber = str => {
-            // Hapus bagian desimal sen seperti ,00 atau .00 di ujung angka
             let cleaned = str.replace(/[\.,]00\b/, '');
-            // Ambil digit saja
             const digits = cleaned.replace(/[^\d]/g, '');
             return Number(digits) || 0;
           };
@@ -1248,7 +1374,6 @@
           let detectedTotal = 0;
           const totalKeywords = /(GRAND\s*TOTAL|TOTAL\s*BAYAR|TOTAL\s*TAGIHAN|TOTAL\s*BELANJA|JUMLAH\s*BAYAR|JUMLAH|TOTAL)/i;
 
-          // Cari dari baris bawah ke atas untuk menemukan baris TOTAL akhir
           for (let i = lines.length - 1; i >= 0; i--) {
             if (totalKeywords.test(lines[i]) && !/SUB\s*TOTAL|DISKON|KEMBALI|TUNAI/i.test(lines[i])) {
               const nums = lines[i].match(/(?:RP\.?\s*)?(\d{1,3}(?:[\.,]\d{3})+(?:[\.,]\d{2})?|\d{4,10})/gi);
@@ -1262,7 +1387,6 @@
             }
           }
 
-          // Fallback jika kata "TOTAL" tidak terbaca jelas: ambil nominal Rupiah terbesar pada nota
           if (detectedTotal === 0) {
             const allMoney = text.match(/(?:RP\.?\s*)?(\d{1,3}(?:[\.,]\d{3})+)/gi) || [];
             allMoney.forEach(token => {
@@ -1326,7 +1450,7 @@
             }
           } catch (e) {
             console.error(e);
-            alert('Gagal terhubung ke Google Apps Script. Pastikan GAS_URL sudah diisi dan akses Web App diset ke "Anyone".');
+            alert('Gagal terhubung ke Google Apps Script. Pastikan deployment Web App diset ke "Anyone".');
           }
           this.loading = false;
           this.$nextTick(() => lucide.createIcons());
