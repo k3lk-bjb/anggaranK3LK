@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIMKAS BIDANG — Monitoring Kas & Anggaran K3L</title>
+  <link rel="icon" type="image/svg+xml" href="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" />
+  
+  <!-- Tailwind CSS, Alpine.js, Chart.js, Lucide Icons & Tesseract.js OCR -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    [x-cloak] { display: none !important; }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .shadow-sm, .shadow-md { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased" x-data="kasApp()" x-init="initApp()">
+
+  <!-- Loading Overlay -->
+  <div x-show="loading" x-cloak class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center no-print">
+    <div class="bg-white px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span class="font-medium text-sm text-slate-700" x-text="loadingText">Menyinkronkan data...</span>
+    </div>
+  </div>
+
+  <div class="min-h-screen flex flex-col md:flex-row">
+    <!-- Sidebar Navigation -->
+    <aside :class="sidebarCollapsed ? 'md:w-20' : 'md:w-64'"
+      class="w-full bg-white border-r border-slate-200 flex-shrink-0 transition-all duration-300 flex flex-col no-print">
+      
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between min-h-[72px]">
+        <div x-show="!sidebarCollapsed" class="flex items-center gap-2.5 overflow-hidden whitespace-nowrap">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo" class="w-8 h-8 object-contain flex-shrink-0" />
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-indigo-700 leading-tight">SIMKAS <span class="text-slate-800">BIDANG</span></h1>
+            <p class="text-[10px] text-slate-400">K3 • Keamanan • Lingkungan</p>
+          </div>
+        </div>
+        <div x-show="sidebarCollapsed" class="mx-auto">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo" class="w-7 h-7 object-contain" />
+        </div>
+        <button @click="toggleSidebar()" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition">
+          <i :data-lucide="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <nav class="p-3 space-y-1 flex-1">
+        <template x-for="item in menus" :key="item.id">
+          <button @click="switchMenu(item.id)"
+            :title="sidebarCollapsed ? item.label : ''"
+            :class="[
+              activeMenu === item.id ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-50',
+              sidebarCollapsed ? 'justify-center px-2' : 'px-3.5'
+            ]"
+            class="w-full flex items-center gap-3 py-2.5 rounded-xl text-sm transition-colors">
+            <i :data-lucide="item.icon" class="w-4 h-4 flex-shrink-0"></i>
+            <span x-show="!sidebarCollapsed" class="truncate" x-text="item.label"></span>
+            <span x-show="!sidebarCollapsed && item.badge && item.badge() > 0"
+              class="ml-auto bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-0.5 rounded-full"
+              x-text="item.badge()"></span>
+          </button>
+        </template>
+      </nav>
+
+      <div class="p-3 border-t border-slate-100 space-y-2">
+        <div x-show="!sidebarCollapsed" class="px-3 py-2 bg-slate-50 rounded-xl border border-slate-200/70">
+          <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Tahun Anggaran Aktif</label>
+          <select x-model="selectedYear" @change="renderCharts()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
+            <template x-for="yr in availableYears" :key="yr">
+              <option :value="yr" x-text="'Tahun ' + yr"></option>
+            </template>
+          </select>
+        </div>
+        <button @click="fetchData()" :class="sidebarCollapsed ? 'justify-center' : 'px-3.5'"
+          class="w-full flex items-center gap-3 py-2 text-xs text-slate-500 hover:text-indigo-600 hover:bg-slate-50 rounded-xl transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4 flex-shrink-0"></i>
+          <span x-show="!sidebarCollapsed">Sinkronkan Spreadsheet</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-5 md:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
+
+      <!-- ==================== 1. DASHBOARD ==================== -->
+      <section x-show="activeMenu === 'dashboard'" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Dashboard Keuangan Bidang</h2>
+            <p class="text-sm text-slate-500" x-text="'Ringkasan penyerapan anggaran SKKO & Petty Cash Tahun ' + selectedYear"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select x-model="dashBidangFilter" @change="renderCharts()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
+              <option value="ALL">Semua Bidang (K3, Keamanan, Lingkungan)</option>
+              <option value="K3">Bidang K3</option>
+              <option value="KEAMANAN">Bidang Keamanan</option>
+              <option value="LINGKUNGAN">Bidang Lingkungan</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-slate-400 uppercase">Total Pagu SKKO (<span x-text="selectedYear"></span>)</p>
+              <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 mt-3" x-text="formatRupiah(kpi.totalPagu)"></p>
+            <p class="text-xs text-slate-400 mt-1">Penetapan Kantor Induk</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-slate-400 uppercase">Anggaran Terserap</p>
+              <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+            </div>
+            <p class="text-2xl font-bold text-emerald-600 mt-3" x-text="formatRupiah(kpi.totalTerserap)"></p>
+            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div class="bg-emerald-500 h-full rounded-full" :style="'width:' + Math.min(kpi.persenSerapan, 100) + '%'"></div>
+            </div>
+            <p class="text-xs text-slate-500 mt-1" x-text="kpi.persenSerapan.toFixed(1) + '% dari total pagu'"></p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-slate-400 uppercase">Sisa Anggaran Tahunan</p>
+              <div class="p-2 bg-sky-50 text-sky-600 rounded-lg"><i data-lucide="piggy-bank" class="w-4 h-4"></i></div>
+            </div>
+            <p class="text-2xl font-bold text-sky-600 mt-3" x-text="formatRupiah(kpi.sisaAnggaran)"></p>
+            <p class="text-xs text-slate-400 mt-1">Saldo tersedia s.d. akhir tahun</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-slate-400 uppercase">Tagihan Belum Terbayar</p>
+              <div class="p-2 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="clock-alert" class="w-4 h-4"></i></div>
+            </div>
+            <p class="text-2xl font-bold text-amber-600 mt-3" x-text="formatRupiah(kpi.tagihanBelumBayar)"></p>
+            <p class="text-xs text-slate-500 mt-1" x-text="kpi.jumlahTagihanPending + ' transaksi VIP menunggu pembayaran'"></p>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 text-sm mb-1">Tren Penyerapan Anggaran Bulanan (VIP vs Petty Cash)</h3>
+            <p class="text-xs text-slate-400 mb-4">Realisasi pengeluaran per bulan sepanjang tahun berjalan</p>
+            <div class="h-64">
+              <canvas id="chartBulanan"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 text-sm mb-1">Proporsi Serapan per Bidang</h3>
+            <p class="text-xs text-slate-400 mb-4">Distribusi realisasi K3, Keamanan & Lingkungan</p>
+            <div class="h-64 flex items-center justify-center">
+              <canvas id="chartBidang"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Serapan per Kategori SKKO -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm">Ringkasan Penyerapan per Kategori SKKO</h3>
+            <button @click="switchMenu('monitoring')" class="text-xs font-semibold text-indigo-600 hover:underline">Lihat Monitoring Detail &rarr;</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-6 py-3">Kode SKKO</th>
+                  <th class="px-6 py-3">Nomenklatur / Kategori</th>
+                  <th class="px-6 py-3 text-right">Pagu Tahunan</th>
+                  <th class="px-6 py-3 text-right">Terserap</th>
+                  <th class="px-6 py-3 text-right">Sisa Anggaran</th>
+                  <th class="px-6 py-3 w-36">Serapan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="row in skkoSummary" :key="row.ID_SKKO">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs font-bold text-indigo-700" x-text="row.Kode_SKKO"></td>
+                    <td class="px-6 py-3">
+                      <div class="font-medium text-slate-800" x-text="row.Nomenklatur"></div>
+                      <div class="text-xs text-slate-400" x-text="row.Kategori_Anggaran"></div>
+                    </td>
+                    <td class="px-6 py-3 text-right font-medium" x-text="formatRupiah(row.Pagu_Anggaran)"></td>
+                    <td class="px-6 py-3 text-right font-semibold text-emerald-600" x-text="formatRupiah(row.terserap)"></td>
+                    <td class="px-6 py-3 text-right font-semibold" :class="row.sisa < 0 ? 'text-rose-600' : 'text-slate-700'" x-text="formatRupiah(row.sisa)"></td>
+                    <td class="px-6 py-3">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div class="h-full rounded-full" :class="row.persen > 90 ? 'bg-rose-500' : 'bg-indigo-600'" :style="'width:' + Math.min(row.persen, 100) + '%'"></div>
+                        </div>
+                        <span class="text-xs font-mono font-semibold text-slate-600" x-text="row.persen.toFixed(0) + '%'"></span>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="skkoSummary.length === 0">
+                  <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada data Master Anggaran (SKKO) untuk tahun ini.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. DATA PENGELUARAN + MODUL SCAN NOTA OCR ==================== -->
+      <section x-show="activeMenu === 'pengeluaran'" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Input & Data Pengeluaran</h2>
+            <p class="text-sm text-slate-500">Gunakan <strong>Scan Nota Otomatis (OCR)</strong> untuk mengisi form secara instan dan menyimpan bukti foto ke Google Drive.</p>
+          </div>
+          <button @click="showFormPengeluaran = !showFormPengeluaran"
+            class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-sm transition">
+            <i :data-lucide="showFormPengeluaran ? 'x' : 'plus'" class="w-4 h-4"></i>
+            <span x-text="showFormPengeluaran ? 'Tutup Form Input' : 'Input Pengeluaran Baru'"></span>
+          </button>
+        </div>
+
+        <!-- Form Input Pengeluaran -->
+        <div x-show="showFormPengeluaran" x-transition class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+            <h3 class="font-bold text-slate-800">Form Transaksi Pembelian / Pengeluaran</h3>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Didukung Auto-OCR & Penyimpanan Eviden Drive
+            </span>
+          </div>
+
+          <!-- MODUL SCAN NOTA / KWITANSI OTOMATIS (OCR + DRIVE) -->
+          <div class="mb-6 p-4 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40">
+            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <div class="p-2.5 bg-indigo-600 text-white rounded-xl shadow-sm flex-shrink-0">
+                  <i data-lucide="camera" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-800 text-sm">Scan Nota / Kwitansi Otomatis (OCR + Google Drive)</h4>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    Ambil foto atau unggah nota. Sistem otomatis mengekstrak <strong>Tanggal</strong>, <strong>Nama Barang/Jasa</strong>, <strong>No. Invoice/Kwitansi</strong>, dan <strong>Total Biaya</strong>, lalu menyimpan fotonya ke Google Drive.
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+                <!-- Input Kamera Langsung (Mobile / Tablet) -->
+                <label class="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>Foto Nota (Kamera)</span>
+                  <input type="file" accept="image/*" capture="environment" @change="handleNotaUpload($event)" class="hidden" />
+                </label>
+
+                <!-- Input Upload File Gambar -->
+                <label class="cursor-pointer inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                  <i data-lucide="upload" class="w-4 h-4"></i>
+                  <span>Upload Gambar Nota</span>
+                  <input type="file" accept="image/*" @change="handleNotaUpload($event)" class="hidden" />
+                </label>
+
+                <button type="button" x-show="formExp.fotoNotaBase64" @click="clearNotaScan()"
+                  class="inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-semibold">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i> Hapus Foto
+                </button>
+              </div>
+            </div>
+
+            <!-- Progress Bar & Preview Hasil Scan OCR -->
+            <div x-show="ocrState.processing || formExp.fotoNotaBase64" x-transition class="mt-4 pt-4 border-t border-indigo-200/60 grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              <!-- Thumbnail Bukti Nota -->
+              <div x-show="formExp.fotoNotaBase64" class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+                <img :src="formExp.fotoNotaBase64" alt="Preview Nota" class="w-full max-h-44 object-contain rounded-lg bg-slate-100" />
+                <p class="text-[11px] text-center text-emerald-700 font-semibold mt-1.5 flex items-center justify-center gap-1">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Siap disimpan ke Google Drive
+                </p>
+              </div>
+
+              <!-- Status & Hasil Ekstraksi OCR -->
+              <div :class="formExp.fotoNotaBase64 ? 'md:col-span-2' : 'md:col-span-3'" class="space-y-2">
+                <div x-show="ocrState.processing" class="bg-white p-3 rounded-xl border border-indigo-200">
+                  <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 mb-1.5">
+                    <span x-text="ocrState.statusText">Memindai teks pada nota...</span>
+                    <span x-text="ocrState.progress + '%'"></span>
+                  </div>
+                  <div class="w-full bg-indigo-100 h-2 rounded-full overflow-hidden">
+                    <div class="bg-indigo-600 h-full transition-all duration-200" :style="'width:' + ocrState.progress + '%'"></div>
+                  </div>
+                </div>
+
+                <div x-show="!ocrState.processing && ocrState.done" class="bg-white p-3.5 rounded-xl border border-emerald-200 text-xs space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-emerald-700 flex items-center gap-1.5">
+                      <i data-lucide="sparkles" class="w-4 h-4"></i> Hasil Pembacaan OCR Berhasil Diisikan ke Form
+                    </span>
+                    <button type="button" @click="ocrState.showRaw = !ocrState.showRaw" class="text-indigo-600 hover:underline font-medium">
+                      <span x-text="ocrState.showRaw ? 'Sembunyikan Teks Mentah' : 'Lihat Teks Asli Nota'"></span>
+                    </button>
+                  </div>
+                  <p class="text-slate-600">
+                    Silakan periksa kembali kolom <strong>Tanggal</strong>, <strong>Nama Barang/Jasa</strong>, <strong>No. Invoice/Kwitansi</strong>, dan <strong>Total Biaya</strong> di bawah, lalu pilih <strong>Bidang</strong> serta <strong>Kode SKKO</strong> sebelum menyimpan.
+                  </p>
+                  <pre x-show="ocrState.showRaw" x-text="ocrState.rawText" class="p-2.5 bg-slate-900 text-emerald-300 rounded-lg text-[11px] max-h-32 overflow-y-auto whitespace-pre-wrap font-mono"></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FORM INPUT DETAIL PENGELUARAN -->
+          <form @submit.prevent="submitPengeluaran" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Transaksi *</label>
+              <input type="date" x-model="formExp.tanggal" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang / Jasa (Auto Capital) *</label>
+              <input type="text" x-model="formExp.namaBarang" @input="formExp.namaBarang = formExp.namaBarang.toUpperCase()" required
+                placeholder="CONTOH: PENGADAAN APAR POWDER 6 KG"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang (Pilih) *</label>
+              <select x-model="formExp.bidang" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                <option value="">-- Pilih Bidang --</option>
+                <option value="K3">K3</option>
+                <option value="KEAMANAN">KEAMANAN</option>
+                <option value="LINGKUNGAN">LINGKUNGAN</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan *</label>
+              <input type="text" list="list-satuan" x-model="formExp.satuan" @input="formExp.satuan = formExp.satuan.toUpperCase()" required
+                placeholder="LOT / PCS / UNIT"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+              <datalist id="list-satuan">
+                <template x-for="s in satuanOptions" :key="s">
+                  <option :value="s"></option>
+                </template>
+              </datalist>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Qty (Jumlah) *</label>
+              <input type="number" step="any" min="0.01" x-model.number="formExp.qty" required
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan (Rp) *</label>
+              <input type="number" min="0" x-model.number="formExp.hargaSatuan" required
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total Biaya (Otomatis)</label>
+              <div class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold text-indigo-800"
+                x-text="formatRupiah((Number(formExp.qty)||0) * (Number(formExp.hargaSatuan)||0))"></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Anggaran *</label>
+              <select x-model="formExp.sumberAnggaran" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="Petty Cash">Petty Cash</option>
+                <option value="VIP">VIP (Vendor / Invoice Pusat)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kode & Nomenklatur SKKO (Pilih) *</label>
+              <select x-model="formExp.kodeSkko" @change="onSelectSkkoExp()" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                <option value="">-- Pilih Nomenklatur SKKO --</option>
+                <template x-for="sk in skkoByYear" :key="sk.ID_SKKO">
+                  <option :value="sk.Kode_SKKO" x-text="sk.Kode_SKKO + ' — ' + sk.Nomenklatur + ' (' + sk.Kategori_Anggaran + ')'"></option>
+                </template>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">No. Invoice / Kwitansi</label>
+              <input type="text" x-model="formExp.noInvoice" @input="formExp.noInvoice = formExp.noInvoice.toUpperCase()"
+                placeholder="OTOMATIS DARI NOTA / MANUAL"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+            </div>
+
+            <div x-show="formExp.sumberAnggaran === 'VIP'">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Status Penagihan VIP</label>
+              <select x-model="formExp.statusPenagihan" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="Belum Ditagih">Belum Ditagih</option>
+                <option value="Proses Verifikasi">Proses Verifikasi</option>
+                <option value="Lunas">Lunas</option>
+              </select>
+            </div>
+
+            <div :class="formExp.sumberAnggaran === 'VIP' ? 'md:col-span-3' : 'md:col-span-4'">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Detail Tambahan</label>
+              <input type="text" x-model="formExp.keterangan" @input="formExp.keterangan = formExp.keterangan.toUpperCase()"
+                placeholder="RINGKASAN ITEM NOTA / CATATAN TAMBAHAN"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+            </div>
+
+            <div class="md:col-span-4 flex justify-end gap-2 pt-2">
+              <button type="submit" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl text-sm font-semibold shadow-sm">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Pengeluaran</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Filter Bar Pengeluaran -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input type="text" x-model="expFilter.search" placeholder="Cari barang / SKKO / no. nota..." class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <select x-model="expFilter.bidang" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="ALL">Semua Bidang</option>
+            <option value="K3">K3</option>
+            <option value="KEAMANAN">KEAMANAN</option>
+            <option value="LINGKUNGAN">LINGKUNGAN</option>
+          </select>
+          <select x-model="expFilter.sumber" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="ALL">Semua Sumber Anggaran</option>
+            <option value="VIP">VIP</option>
+            <option value="Petty Cash">Petty Cash</option>
+          </select>
+          <input type="month" x-model="expFilter.month" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <!-- Tabel Pengeluaran -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Tanggal</th>
+                  <th class="px-4 py-3">Nama Barang / Jasa & Nota</th>
+                  <th class="px-4 py-3">Bidang & Sumber</th>
+                  <th class="px-4 py-3">SKKO</th>
+                  <th class="px-4 py-3 text-right">Qty & Harga</th>
+                  <th class="px-4 py-3 text-right">Total Biaya</th>
+                  <th class="px-4 py-3 text-center">Bukti & Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="item in filteredPengeluaran" :key="item.ID_Transaksi">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-4 py-3 whitespace-nowrap font-mono text-xs text-slate-600" x-text="item.Tanggal"></td>
+                    <td class="px-4 py-3">
+                      <div class="font-semibold text-slate-800" x-text="item.Nama_Barang_Jasa"></div>
+                      <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-400">
+                        <span x-show="item.No_Invoice_Kwitansi && item.No_Invoice_Kwitansi !== '-'" class="font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded" x-text="'No: ' + item.No_Invoice_Kwitansi"></span>
+                        <span x-show="item.Keterangan" x-text="item.Keterangan"></span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700" x-text="item.Bidang"></span>
+                      <span :class="item.Sumber_Anggaran === 'VIP' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'"
+                        class="ml-1 px-2 py-0.5 rounded text-[11px] font-bold" x-text="item.Sumber_Anggaran"></span>
+                    </td>
+                    <td class="px-4 py-3 text-xs">
+                      <div class="font-mono font-bold text-indigo-700" x-text="item.Kode_SKKO"></div>
+                      <div class="text-slate-500 truncate max-w-[180px]" x-text="item.Nomenklatur_SKKO"></div>
+                    </td>
+                    <td class="px-4 py-3 text-right text-xs whitespace-nowrap">
+                      <div class="font-medium text-slate-700" x-text="item.Qty + ' ' + item.Satuan"></div>
+                      <div class="text-slate-400" x-text="'@ ' + formatRupiah(item.Harga_Satuan)"></div>
+                    </td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap" x-text="formatRupiah(item.Total_Biaya)"></td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                      <a x-show="item.Link_Bukti_Nota" :href="item.Link_Bukti_Nota" target="_blank" rel="noopener"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold mr-1" title="Lihat Bukti Nota di Google Drive">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i> Nota
+                      </a>
+                      <button @click="deleteItem('deletePengeluaran', item.ID_Transaksi)" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="filteredPengeluaran.length === 0">
+                  <td colspan="7" class="px-6 py-8 text-center text-slate-400">Tidak ada transaksi pengeluaran yang sesuai filter.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. MONITORING PROSES PENAGIHAN (VIP) ==================== -->
+      <section x-show="activeMenu === 'penagihan'" x-cloak>
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-900">Monitoring Proses Penagihan (VIP)</h2>
+          <p class="text-sm text-slate-500">Pantau status penagihan invoice pekerjaan VIP dari belum ditagih hingga pelunasan.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl">
+            <p class="text-xs font-bold text-rose-700 uppercase">Belum Ditagih</p>
+            <p class="text-2xl font-extrabold text-rose-900 mt-1" x-text="formatRupiah(billingStats.belumDitagih)"></p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl">
+            <p class="text-xs font-bold text-amber-700 uppercase">Proses Verifikasi</p>
+            <p class="text-2xl font-extrabold text-amber-900 mt-1" x-text="formatRupiah(billingStats.prosesVerifikasi)"></p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+            <p class="text-xs font-bold text-emerald-700 uppercase">Sudah Lunas</p>
+            <p class="text-2xl font-extrabold text-emerald-900 mt-1" x-text="formatRupiah(billingStats.lunas)"></p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-3">Tanggal</th>
+                  <th class="px-5 py-3">Pekerjaan / Jasa VIP</th>
+                  <th class="px-5 py-3">Bidang & SKKO</th>
+                  <th class="px-5 py-3 text-right">Nilai Tagihan</th>
+                  <th class="px-5 py-3">No. Invoice / Kwitansi</th>
+                  <th class="px-5 py-3">Status Penagihan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="vip in vipTransactions" :key="vip.ID_Transaksi">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-5 py-3 font-mono text-xs whitespace-nowrap" x-text="vip.Tanggal"></td>
+                    <td class="px-5 py-3 font-medium text-slate-800" x-text="vip.Nama_Barang_Jasa"></td>
+                    <td class="px-5 py-3 text-xs">
+                      <span class="font-bold text-slate-700" x-text="vip.Bidang"></span> •
+                      <span class="font-mono text-indigo-600" x-text="vip.Kode_SKKO"></span>
+                    </td>
+                    <td class="px-5 py-3 text-right font-bold text-slate-900 whitespace-nowrap" x-text="formatRupiah(vip.Total_Biaya)"></td>
+                    <td class="px-5 py-3">
+                      <input type="text" :value="vip.No_Invoice_Kwitansi === '-' ? '' : vip.No_Invoice_Kwitansi"
+                        @blur="updateBilling(vip.ID_Transaksi, vip.Status_Penagihan, $event.target.value)"
+                        placeholder="Isi No. Invoice..."
+                        class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs uppercase w-36" />
+                    </td>
+                    <td class="px-5 py-3">
+                      <select :value="vip.Status_Penagihan"
+                        @change="updateBilling(vip.ID_Transaksi, $event.target.value, vip.No_Invoice_Kwitansi)"
+                        :class="{
+                          'bg-rose-100 text-rose-800 border-rose-200': vip.Status_Penagihan === 'Belum Ditagih',
+                          'bg-amber-100 text-amber-800 border-amber-200': vip.Status_Penagihan === 'Proses Verifikasi',
+                          'bg-emerald-100 text-emerald-800 border-emerald-200': vip.Status_Penagihan === 'Lunas'
+                        }"
+                        class="border rounded-lg px-2.5 py-1 text-xs font-bold">
+                        <option value="Belum Ditagih">Belum Ditagih</option>
+                        <option value="Proses Verifikasi">Proses Verifikasi</option>
+                        <option value="Lunas">Lunas</option>
+                      </select>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="vipTransactions.length === 0">
+                  <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada transaksi dengan sumber anggaran VIP.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH) ==================== -->
+      <section x-show="activeMenu === 'rab'" x-cloak>
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 no-print">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Rencana Anggaran Petty Cash</h2>
+            <p class="text-sm text-slate-500">Perencanaan kebutuhan bulanan (RAB Petty) & cetak form permintaan resmi (`Rek_RAB_Petty`).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select x-model="rabMonthFilter" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium">
+              <template x-for="m in monthsList" :key="m.val">
+                <option :value="m.val" x-text="m.label"></option>
+              </template>
+            </select>
+            <button @click="downloadRABCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Download Excel (CSV)
+            </button>
+            <button onclick="window.print()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-medium">
+              <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF Form RAB
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 no-print">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">Tambah Item Perencanaan Petty Cash</h3>
+          <form @submit.prevent="submitRAB" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bulan</label>
+              <select x-model="formRab.bulan" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">
+                <template x-for="m in monthsList" :key="m.val">
+                  <option :value="m.val" x-text="m.label"></option>
+                </template>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bidang</label>
+              <select x-model="formRab.bidang" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">
+                <option value="K3">K3</option>
+                <option value="KEAMANAN">KEAMANAN</option>
+                <option value="LINGKUNGAN">LINGKUNGAN</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Uraian Kebutuhan</label>
+              <input type="text" x-model="formRab.uraianKebutuhan" @input="formRab.uraianKebutuhan = formRab.uraianKebutuhan.toUpperCase()" required
+                placeholder="CONTOH: PENGISIAN TABUNG OKSIGEN KLINIK"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kode SKKO</label>
+              <select x-model="formRab.kodeSkko" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">
+                <option value="">-- SKKO --</option>
+                <template x-for="sk in skkoByYear" :key="sk.ID_SKKO">
+                  <option :value="sk.Kode_SKKO" x-text="sk.Kode_SKKO"></option>
+                </template>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Qty</label>
+                <input type="number" step="any" min="1" x-model.number="formRab.qty" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Satuan</label>
+                <input type="text" x-model="formRab.satuan" @input="formRab.satuan = formRab.satuan.toUpperCase()" required placeholder="PCS"
+                  class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs uppercase" />
+              </div>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Estimasi Harga Satuan (Rp)</label>
+              <input type="number" min="0" x-model.number="formRab.hargaSatuan" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div class="md:col-span-2 flex items-end">
+              <div class="text-xs text-slate-600 py-2">
+                Estimasi Total: <strong class="text-indigo-700 text-sm" x-text="formatRupiah((Number(formRab.qty)||0)*(Number(formRab.hargaSatuan)||0))"></strong>
+              </div>
+            </div>
+            <div class="md:col-span-2 flex items-end justify-end">
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-semibold">
+                + Tambahkan ke RAB
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="hidden print-only mb-4 border-b-2 border-slate-800 pb-3">
+          <h1 class="text-lg font-bold uppercase">FORMULIR PERMINTAAN RENCANA ANGGARAN BIAYA (RAB) PETTY CASH</h1>
+          <p class="text-xs text-slate-600" x-text="'Periode Bulan: ' + getMonthName(rabMonthFilter) + ' ' + selectedYear + ' • Bidang K3, Keamanan & Lingkungan'"></p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-3">No</th>
+                  <th class="px-5 py-3">Bidang</th>
+                  <th class="px-5 py-3">Kode SKKO</th>
+                  <th class="px-5 py-3">Uraian Kebutuhan</th>
+                  <th class="px-5 py-3 text-center">Vol / Satuan</th>
+                  <th class="px-5 py-3 text-right">Harga Satuan</th>
+                  <th class="px-5 py-3 text-right">Jumlah (Rp)</th>
+                  <th class="px-5 py-3 text-center no-print">Status & Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="(r, idx) in filteredRAB" :key="r.ID_RAB">
+                  <tr>
+                    <td class="px-5 py-3 text-xs text-slate-500" x-text="idx + 1"></td>
+                    <td class="px-5 py-3 font-bold text-xs" x-text="r.Bidang"></td>
+                    <td class="px-5 py-3 font-mono text-xs text-indigo-700" x-text="r.Kode_SKKO"></td>
+                    <td class="px-5 py-3 font-medium text-slate-800" x-text="r.Uraian_Kebutuhan"></td>
+                    <td class="px-5 py-3 text-center text-xs" x-text="r.Qty + ' ' + r.Satuan"></td>
+                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(r.Harga_Satuan)"></td>
+                    <td class="px-5 py-3 text-right font-bold text-slate-900" x-text="formatRupiah(r.Total_RAB)"></td>
+                    <td class="px-5 py-3 text-center no-print">
+                      <select :value="r.Status_Pengajuan" @change="updateRabStatus(r.ID_RAB, $event.target.value)"
+                        class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold mr-1">
+                        <option value="DRAFT">DRAFT</option>
+                        <option value="DIAJUKAN">DIAJUKAN</option>
+                        <option value="DISETUJUI">DISETUJUI</option>
+                      </select>
+                      <button @click="deleteItem('deleteRAB', r.ID_RAB)" class="text-slate-400 hover:text-rose-600 p-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="filteredRAB.length === 0">
+                  <td colspan="8" class="px-6 py-8 text-center text-slate-400">Belum ada rencana anggaran Petty Cash untuk bulan ini.</td>
+                </tr>
+              </tbody>
+              <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
+                <tr>
+                  <td colspan="6" class="px-5 py-3 text-right uppercase text-xs">Total Permintaan RAB Petty Cash:</td>
+                  <td class="px-5 py-3 text-right text-indigo-700" x-text="formatRupiah(totalRABBulanIni)"></td>
+                  <td class="no-print"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="hidden print-only mt-10 grid grid-cols-3 gap-8 text-center text-xs">
+          <div>
+            <p class="mb-16">Disiapkan Oleh,</p>
+            <p class="font-bold underline">Admin Keuangan Bidang</p>
+          </div>
+          <div>
+            <p class="mb-16">Diperiksa Oleh,</p>
+            <p class="font-bold underline">Asman K3L & Keamanan</p>
+          </div>
+          <div>
+            <p class="mb-16">Disetujui Oleh,</p>
+            <p class="font-bold underline">Manajer Unit</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. MONITORING ANGGARAN (TAHUNAN & PETTY CASH) ==================== -->
+      <section x-show="activeMenu === 'monitoring'" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Monitoring Anggaran</h2>
+            <p class="text-sm text-slate-500">Perbandingan pagu vs realisasi untuk Anggaran Tahunan (M.SKKO) dan Petty Cash Bulanan.</p>
+          </div>
+          <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+            <button @click="monTab = 'tahunan'" :class="monTab === 'tahunan' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+              class="px-4 py-1.5 rounded-lg text-xs font-bold transition">1. Anggaran Tahunan (M.SKKO)</button>
+            <button @click="monTab = 'petty'" :class="monTab === 'petty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+              class="px-4 py-1.5 rounded-lg text-xs font-bold transition">2. Petty Cash Bulanan</button>
+          </div>
+        </div>
+
+        <div x-show="monTab === 'tahunan'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-sm" x-text="'Monitoring Realisasi SKKO Tahunan — Tahun ' + selectedYear"></h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-3">Kode SKKO</th>
+                  <th class="px-5 py-3">Nomenklatur</th>
+                  <th class="px-5 py-3 text-right">Pagu SKKO</th>
+                  <th class="px-5 py-3 text-right">Realisasi VIP</th>
+                  <th class="px-5 py-3 text-right">Realisasi Petty Cash</th>
+                  <th class="px-5 py-3 text-right">Total Terserap</th>
+                  <th class="px-5 py-3 text-right">Sisa Anggaran</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="row in skkoSummary" :key="row.ID_SKKO">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-5 py-3 font-mono text-xs font-bold text-indigo-700" x-text="row.Kode_SKKO"></td>
+                    <td class="px-5 py-3 font-medium text-slate-800" x-text="row.Nomenklatur"></td>
+                    <td class="px-5 py-3 text-right font-medium" x-text="formatRupiah(row.Pagu_Anggaran)"></td>
+                    <td class="px-5 py-3 text-right text-purple-700" x-text="formatRupiah(row.serapVip)"></td>
+                    <td class="px-5 py-3 text-right text-teal-700" x-text="formatRupiah(row.serapPetty)"></td>
+                    <td class="px-5 py-3 text-right font-bold text-emerald-600" x-text="formatRupiah(row.terserap)"></td>
+                    <td class="px-5 py-3 text-right font-bold" :class="row.sisa < 0 ? 'text-rose-600' : 'text-slate-900'" x-text="formatRupiah(row.sisa)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div x-show="monTab === 'petty'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100">
+            <h3 class="font-bold text-slate-800 text-sm" x-text="'Monitoring Rencana (RAB) vs Realisasi Petty Cash per Bulan — Tahun ' + selectedYear"></h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-3">Bulan</th>
+                  <th class="px-5 py-3 text-right">Rencana (RAB Disetujui/Diajukan)</th>
+                  <th class="px-5 py-3 text-right">Realisasi K3</th>
+                  <th class="px-5 py-3 text-right">Realisasi Keamanan</th>
+                  <th class="px-5 py-3 text-right">Realisasi Lingkungan</th>
+                  <th class="px-5 py-3 text-right">Total Realisasi</th>
+                  <th class="px-5 py-3 text-right">Selisih (Sisa RAB)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="m in monthlyPettyMonitoring" :key="m.bulan">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-5 py-3 font-bold text-slate-800" x-text="m.namaBulan"></td>
+                    <td class="px-5 py-3 text-right font-medium text-indigo-700" x-text="formatRupiah(m.rencana)"></td>
+                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(m.k3)"></td>
+                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(m.keamanan)"></td>
+                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(m.lingkungan)"></td>
+                    <td class="px-5 py-3 text-right font-bold text-emerald-600" x-text="formatRupiah(m.totalRealisasi)"></td>
+                    <td class="px-5 py-3 text-right font-bold" :class="m.selisih < 0 ? 'text-rose-600' : 'text-slate-700'" x-text="formatRupiah(m.selisih)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. MASTER ANGGARAN (SKKO) ==================== -->
+      <section x-show="activeMenu === 'master_skko'" x-cloak>
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-900">Master Anggaran Tahunan (SKKO)</h2>
+          <p class="text-sm text-slate-500">Kelola pagu & nomenklatur SKKO dari Kantor Induk per tahun anggaran (dinamis mengikuti perubahan tahunan).</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-6">
+          <h3 class="font-bold text-slate-800 text-sm mb-4" x-text="formSkko.idSkko ? 'Edit Nomenklatur SKKO' : 'Tambah Nomenklatur SKKO Baru'"></h3>
+          <form @submit.prevent="submitSKKO" class="grid grid-cols-1 md:grid-cols-6 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun *</label>
+              <input type="number" x-model.number="formSkko.tahun" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kode SKKO *</label>
+              <input type="text" x-model="formSkko.kodeSkko" @input="formSkko.kodeSkko = formSkko.kodeSkko.toUpperCase()" required
+                placeholder="521.01.01" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase font-mono" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nomenklatur Anggaran *</label>
+              <input type="text" x-model="formSkko.nomenklatur" @input="formSkko.nomenklatur = formSkko.nomenklatur.toUpperCase()" required
+                placeholder="BIAYA OPERASIONAL K3 & LINGKUNGAN" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori *</label>
+              <input type="text" list="list-kategori" x-model="formSkko.kategoriAnggaran" @input="formSkko.kategoriAnggaran = formSkko.kategoriAnggaran.toUpperCase()" required
+                placeholder="OPERASIONAL K3" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+              <datalist id="list-kategori">
+                <template x-for="k in kategoriOptions" :key="k">
+                  <option :value="k"></option>
+                </template>
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pagu Anggaran (Rp) *</label>
+              <input type="number" min="0" x-model.number="formSkko.paguAnggaran" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div class="md:col-span-6 flex justify-end gap-2">
+              <button type="button" x-show="formSkko.idSkko" @click="resetFormSkko()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">Batal Edit</button>
+              <button type="submit" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold">
+                <span x-text="formSkko.idSkko ? 'Update SKKO' : 'Simpan Master SKKO'"></span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-3">Tahun</th>
+                  <th class="px-5 py-3">Kode SKKO</th>
+                  <th class="px-5 py-3">Nomenklatur</th>
+                  <th class="px-5 py-3">Kategori</th>
+                  <th class="px-5 py-3 text-right">Pagu Anggaran</th>
+                  <th class="px-5 py-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="sk in skkoByYear" :key="sk.ID_SKKO">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-5 py-3 font-mono text-xs" x-text="sk.Tahun"></td>
+                    <td class="px-5 py-3 font-mono text-xs font-bold text-indigo-700" x-text="sk.Kode_SKKO"></td>
+                    <td class="px-5 py-3 font-medium text-slate-800" x-text="sk.Nomenklatur"></td>
+                    <td class="px-5 py-3"><span class="px-2.5 py-0.5 bg-slate-100 rounded-full text-xs font-medium" x-text="sk.Kategori_Anggaran"></span></td>
+                    <td class="px-5 py-3 text-right font-bold text-slate-900" x-text="formatRupiah(sk.Pagu_Anggaran)"></td>
+                    <td class="px-5 py-3 text-center space-x-1">
+                      <button @click="editSKKO(sk)" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
+                      <button @click="deleteItem('deleteSKKO', sk.ID_SKKO)" class="text-rose-600 hover:underline text-xs font-semibold">Hapus</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. MASTER JENIS ANGGARAN & SATUAN ==================== -->
+      <section x-show="activeMenu === 'master_jenis'" x-cloak>
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-900">Master Jenis Anggaran & Satuan</h2>
+          <p class="text-sm text-slate-500">Referensi kategori anggaran tahunan dan satuan barang/jasa (Lot, Pcs, Unit, dll).</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
+            <h3 class="font-bold text-slate-800 text-sm mb-4">Tambah Master Referensi</h3>
+            <form @submit.prevent="submitMasterJenis" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipe Master *</label>
+                <select x-model="formMaster.tipe" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                  <option value="KATEGORI">KATEGORI ANGGARAN</option>
+                  <option value="SATUAN">SATUAN BARANG / JASA</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kategori / Satuan *</label>
+                <input type="text" x-model="formMaster.nilai" @input="formMaster.nilai = formMaster.nilai.toUpperCase()" required
+                  placeholder="CONTOH: LOT / AUDIT SMP"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
+                <input type="text" x-model="formMaster.keterangan" placeholder="Deskripsi singkat"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-semibold">
+                Simpan Referensi
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-3">Tipe</th>
+                  <th class="px-5 py-3">Nilai (Kategori / Satuan)</th>
+                  <th class="px-5 py-3">Keterangan</th>
+                  <th class="px-5 py-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="m in db.masterJenis" :key="m.ID_Master">
+                  <tr>
+                    <td class="px-5 py-3">
+                      <span :class="m.Tipe === 'KATEGORI' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-800'"
+                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold" x-text="m.Tipe"></span>
+                    </td>
+                    <td class="px-5 py-3 font-bold text-slate-800" x-text="m.Nilai"></td>
+                    <td class="px-5 py-3 text-xs text-slate-500" x-text="m.Keterangan || '-'"></td>
+                    <td class="px-5 py-3 text-center">
+                      <button @click="deleteItem('deleteMasterJenis', m.ID_Master)" class="text-slate-400 hover:text-rose-600 p-1">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // GANTI URL INI DENGAN URL DEPLOYMENT GOOGLE APPS SCRIPT ANDA
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxrrf-5WZDL38Z6KEGDL2I0udUW28RA4SwaYuaCSNTzsTtUdZEf7eHi-DMIFBaHJ7Sluw/exec';
+
+    function kasApp() {
+      const currentYear = new Date().getFullYear();
+      const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+
+      return {
+        activeMenu: 'dashboard',
+        sidebarCollapsed: false,
+        loading: false,
+        loadingText: 'Memuat data...',
+        selectedYear: currentYear,
+        dashBidangFilter: 'ALL',
+        monTab: 'tahunan',
+        showFormPengeluaran: true,
+        rabMonthFilter: currentMonth,
+        chartBulananInstance: null,
+        chartBidangInstance: null,
+
+        ocrState: {
+          processing: false,
+          done: false,
+          progress: 0,
+          statusText: '',
+          rawText: '',
+          showRaw: false
+        },
+
+        db: {
+          pengeluaran: [],
+          skko: [],
+          rabPetty: [],
+          masterJenis: []
+        },
+
+        menus: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'pengeluaran', label: 'Data Pengeluaran', icon: 'receipt' },
+          { id: 'penagihan', label: 'Monitoring Penagihan', icon: 'file-check-2', badge: () => 0 },
+          { id: 'rab', label: 'Rencana Anggaran', icon: 'calendar-range' },
+          { id: 'monitoring', label: 'Monitoring Anggaran', icon: 'bar-chart-3' },
+          { id: 'master_skko', label: 'Master Anggaran (SKKO)', icon: 'landmark' },
+          { id: 'master_jenis', label: 'Master Jenis Anggaran', icon: 'tags' }
+        ],
+
+        monthsList: [
+          { val: '01', label: 'Januari' }, { val: '02', label: 'Februari' },
+          { val: '03', label: 'Maret' }, { val: '04', label: 'April' },
+          { val: '05', label: 'Mei' }, { val: '06', label: 'Juni' },
+          { val: '07', label: 'Juli' }, { val: '08', label: 'Agustus' },
+          { val: '09', label: 'September' }, { val: '10', label: 'Oktober' },
+          { val: '11', label: 'November' }, { val: '12', label: 'Desember' }
+        ],
+
+        formExp: {
+          tanggal: new Date().toISOString().slice(0, 10),
+          namaBarang: '',
+          satuan: 'PCS',
+          qty: 1,
+          hargaSatuan: 0,
+          sumberAnggaran: 'Petty Cash',
+          bidang: '',
+          kodeSkko: '',
+          nomenklaturSkko: '',
+          statusPenagihan: 'Belum Ditagih',
+          noInvoice: '',
+          keterangan: '',
+          fotoNotaBase64: ''
+        },
+
+        expFilter: { search: '', bidang: 'ALL', sumber: 'ALL', month: '' },
+
+        formSkko: {
+          idSkko: '',
+          tahun: currentYear,
+          kodeSkko: '',
+          nomenklatur: '',
+          kategoriAnggaran: '',
+          bidangTerkait: 'SEMUA BIDANG',
+          paguAnggaran: 0
+        },
+
+        formRab: {
+          tahun: currentYear,
+          bulan: currentMonth,
+          bidang: 'K3',
+          kodeSkko: '',
+          uraianKebutuhan: '',
+          satuan: 'PCS',
+          qty: 1,
+          hargaSatuan: 0,
+          statusPengajuan: 'DIAJUKAN'
+        },
+
+        formMaster: { tipe: 'KATEGORI', nilai: '', keterangan: '' },
+
+        async initApp() {
+          this.menus[2].badge = () => this.kpi.jumlahTagihanPending;
+          lucide.createIcons();
+          await this.fetchData();
+        },
+
+        toggleSidebar() {
+          this.sidebarCollapsed = !this.sidebarCollapsed;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        switchMenu(id) {
+          this.activeMenu = id;
+          this.$nextTick(() => {
+            lucide.createIcons();
+            if (id === 'dashboard') this.renderCharts();
+          });
+        },
+
+        formatRupiah(num) {
+          const val = Number(num) || 0;
+          return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0
+          }).format(val);
+        },
+
+        getMonthName(mVal) {
+          const found = this.monthsList.find(m => m.val === String(mVal).padStart(2, '0'));
+          return found ? found.label : mVal;
+        },
+
+        /* ==================== MODUL SCAN NOTA / KWITANSI (OCR + KOMPRESI) ==================== */
+        async handleNotaUpload(event) {
+          const file = event.target.files[0];
+          if (!file) return;
+
+          this.ocrState = {
+            processing: true,
+            done: false,
+            progress: 10,
+            statusText: 'Mengompresi gambar nota untuk Drive & OCR...',
+            rawText: '',
+            showRaw: false
+          };
+          this.$nextTick(() => lucide.createIcons());
+
+          try {
+            // Kompres gambar ke resolusi optimal (lebar maks 1400px) agar OCR tajam & upload Drive cepat
+            const compressedBase64 = await this.compressImage(file, 1400, 0.82);
+            this.formExp.fotoNotaBase64 = compressedBase64;
+            this.$nextTick(() => lucide.createIcons());
+
+            // Jalankan Tesseract OCR (Bahasa Indonesia + Inggris)
+            const result = await Tesseract.recognize(compressedBase64, 'ind+eng', {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  this.ocrState.statusText = 'Membaca teks nota (OCR)...';
+                  this.ocrState.progress = Math.max(20, Math.round(m.progress * 100));
+                } else if (m.status && m.status.includes('loading')) {
+                  this.ocrState.statusText = 'Menyiapkan kamus bahasa OCR...';
+                }
+              }
+            });
+
+            const rawText = result.data.text || '';
+            this.ocrState.rawText = rawText;
+            this.parseReceiptOCR(rawText);
+
+            this.ocrState.processing = false;
+            this.ocrState.done = true;
+            this.ocrState.progress = 100;
+            this.$nextTick(() => lucide.createIcons());
+          } catch (err) {
+            console.error('OCR Error:', err);
+            this.ocrState.processing = false;
+            alert('Foto nota berhasil dilampirkan, namun pembacaan teks otomatis gagal. Silakan isi detail secara manual.');
+          }
+          event.target.value = '';
+        },
+
+        compressImage(file, maxWidth, quality) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = e => {
+              const img = new Image();
+              img.onload = () => {
+                let w = img.width;
+                let h = img.height;
+                if (w > maxWidth) {
+                  h = Math.round((h * maxWidth) / w);
+                  w = maxWidth;
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+              };
+              img.onerror = reject;
+              img.src = e.target.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        },
+
+        parseReceiptOCR(text) {
+          const lines = text
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(l => l.length > 1);
+
+          // 1. EKSTRAKSI TANGGAL (DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, atau DD Bulan YYYY)
+          const monthMap = {
+            jan: '01', januari: '01', january: '01',
+            feb: '02', februari: '02', february: '02',
+            mar: '03', maret: '03', march: '03',
+            apr: '04', april: '04',
+            mei: '05', may: '05',
+            jun: '06', juni: '06', june: '06',
+            jul: '07', juli: '07', july: '07',
+            agu: '08', agt: '08', agustus: '08', aug: '08', august: '08',
+            sep: '09', sept: '09', september: '09',
+            okt: '10', oktober: '10', oct: '10', october: '10',
+            nov: '11', november: '11',
+            des: '12', desember: '12', dec: '12', december: '12'
+          };
+
+          let detectedDate = '';
+          const numericDateMatch = text.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](20\d{2}|\d{2})\b/);
+          if (numericDateMatch) {
+            let d = numericDateMatch[1].padStart(2, '0');
+            let m = numericDateMatch[2].padStart(2, '0');
+            let y = numericDateMatch[3].length === 2 ? '20' + numericDateMatch[3] : numericDateMatch[3];
+            if (Number(m) >= 1 && Number(m) <= 12 && Number(d) >= 1 && Number(d) <= 31) {
+              detectedDate = `${y}-${m}-${d}`;
+            }
+          } else {
+            const textDateMatch = text.match(/\b(\d{1,2})\s+(januari|jan|februari|feb|maret|mar|april|apr|mei|may|juni|jun|juli|jul|agustus|agu|agt|aug|september|sep|sept|oktober|okt|oct|november|nov|desember|des|dec)\s+(20\d{2})\b/i);
+            if (textDateMatch) {
+              const d = textDateMatch[1].padStart(2, '0');
+              const m = monthMap[textDateMatch[2].toLowerCase()];
+              const y = textDateMatch[3];
+              if (m) detectedDate = `${y}-${m}-${d}`;
+            }
+          }
+          if (detectedDate) {
+            this.formExp.tanggal = detectedDate;
+          }
+
+          // 2. EKSTRAKSI NO. INVOICE / KWITANSI / NOTA
+          let detectedInvoice = '';
+          const invRegex = /(?:NO\.?\s*(?:NOTA|INVOICE|INV|KWITANSI|BON|STRUK|FAKTUR|REF)?|INVOICE|INV|KWITANSI|NOTA)\s*[:\-#]?\s*([A-Z0-9\/\-\.]{3,25})/i;
+          for (const line of lines) {
+            const m = line.match(invRegex);
+            if (m && m[1] && /\d/.test(m[1])) {
+              detectedInvoice = m[1].toUpperCase();
+              break;
+            }
+          }
+          if (detectedInvoice) {
+            this.formExp.noInvoice = detectedInvoice;
+          }
+
+          // 3. EKSTRAKSI TOTAL BIAYA (BIAYA AKHIR)
+          const parseIdrNumber = str => {
+            // Hapus bagian desimal sen seperti ,00 atau .00 di ujung angka
+            let cleaned = str.replace(/[\.,]00\b/, '');
+            // Ambil digit saja
+            const digits = cleaned.replace(/[^\d]/g, '');
+            return Number(digits) || 0;
+          };
+
+          let detectedTotal = 0;
+          const totalKeywords = /(GRAND\s*TOTAL|TOTAL\s*BAYAR|TOTAL\s*TAGIHAN|TOTAL\s*BELANJA|JUMLAH\s*BAYAR|JUMLAH|TOTAL)/i;
+
+          // Cari dari baris bawah ke atas untuk menemukan baris TOTAL akhir
+          for (let i = lines.length - 1; i >= 0; i--) {
+            if (totalKeywords.test(lines[i]) && !/SUB\s*TOTAL|DISKON|KEMBALI|TUNAI/i.test(lines[i])) {
+              const nums = lines[i].match(/(?:RP\.?\s*)?(\d{1,3}(?:[\.,]\d{3})+(?:[\.,]\d{2})?|\d{4,10})/gi);
+              if (nums && nums.length > 0) {
+                const candidate = parseIdrNumber(nums[nums.length - 1]);
+                if (candidate >= 500) {
+                  detectedTotal = candidate;
+                  break;
+                }
+              }
+            }
+          }
+
+          // Fallback jika kata "TOTAL" tidak terbaca jelas: ambil nominal Rupiah terbesar pada nota
+          if (detectedTotal === 0) {
+            const allMoney = text.match(/(?:RP\.?\s*)?(\d{1,3}(?:[\.,]\d{3})+)/gi) || [];
+            allMoney.forEach(token => {
+              const val = parseIdrNumber(token);
+              if (val >= 1000 && val < 500000000 && val > detectedTotal) {
+                detectedTotal = val;
+              }
+            });
+          }
+
+          if (detectedTotal > 0) {
+            this.formExp.qty = 1;
+            this.formExp.satuan = 'LOT';
+            this.formExp.hargaSatuan = detectedTotal;
+          }
+
+          // 4. EKSTRAKSI NAMA BARANG / JASA & KETERANGAN NOTA
+          const merchantLine = lines.find(l => l.length >= 4 && !/^\d+$/.test(l) && !/NOTA|KWITANSI|INVOICE|TANGGAL|DATE|JL\.|JALAN|TELP/i.test(l)) || '';
+          const itemLines = lines.filter(l =>
+            l !== merchantLine &&
+            !/TOTAL|TUNAI|KEMBALI|SUBTOTAL|PPN|DISKON|TERIMA\s*KASIH|KASIR|TANGGAL|INVOICE|KWITANSI|NO\.|JL\.|TELP/i.test(l) &&
+            /[A-Z]{3,}/i.test(l)
+          );
+
+          const summaryItems = itemLines
+            .slice(0, 3)
+            .map(l => l.replace(/(?:RP\.?\s*)?\d{1,3}(?:[\.,]\d{3})+/gi, '').trim())
+            .filter(Boolean)
+            .join(', ');
+
+          if (summaryItems) {
+            this.formExp.namaBarang = (merchantLine ? `${merchantLine} - ${summaryItems}` : summaryItems).substring(0, 120).toUpperCase();
+          } else if (merchantLine) {
+            this.formExp.namaBarang = `PEMBELIAN DI ${merchantLine}`.toUpperCase();
+          }
+
+          if (merchantLine || detectedInvoice) {
+            this.formExp.keterangan = `SCAN NOTA${merchantLine ? ' ' + merchantLine : ''}${detectedInvoice ? ' (NO: ' + detectedInvoice + ')' : ''}`.toUpperCase();
+          }
+        },
+
+        clearNotaScan() {
+          this.formExp.fotoNotaBase64 = '';
+          this.ocrState = { processing: false, done: false, progress: 0, statusText: '', rawText: '', showRaw: false };
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        /* ==================== API SYNC ==================== */
+        async fetchData() {
+          this.loading = true;
+          this.loadingText = 'Menyinkronkan data dari Google Spreadsheet...';
+          try {
+            const res = await fetch(`${GAS_URL}?action=getInitData&t=${Date.now()}`);
+            const json = await res.json();
+            if (json.status === 'success') {
+              this.db.pengeluaran = json.pengeluaran || [];
+              this.db.skko = json.skko || [];
+              this.db.rabPetty = json.rabPetty || [];
+              this.db.masterJenis = json.masterJenis || [];
+              this.$nextTick(() => this.renderCharts());
+            }
+          } catch (e) {
+            console.error(e);
+            alert('Gagal terhubung ke Google Apps Script. Pastikan GAS_URL sudah diisi dan akses Web App diset ke "Anyone".');
+          }
+          this.loading = false;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        async postAction(action, payloadObj) {
+          this.loading = true;
+          this.loadingText = action === 'addPengeluaran' && payloadObj.payload?.fotoNotaBase64
+            ? 'Mengunggah bukti nota ke Google Drive & menyimpan data...'
+            : 'Menyimpan perubahan...';
+          try {
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action, ...payloadObj })
+            });
+            const json = await res.json();
+            if (json.status === 'success') {
+              await this.fetchData();
+              return true;
+            } else {
+              alert('Gagal: ' + (json.message || 'Unknown error'));
+            }
+          } catch (e) {
+            alert('Error jaringan: ' + e.message);
+          }
+          this.loading = false;
+          return false;
+        },
+
+        /* ==================== COMPUTED DATA ==================== */
+        get availableYears() {
+          const years = new Set([currentYear, currentYear - 1, currentYear + 1]);
+          this.db.skko.forEach(s => { if (s.Tahun) years.add(Number(s.Tahun)); });
+          return Array.from(years).sort((a, b) => b - a);
+        },
+
+        get skkoByYear() {
+          return this.db.skko.filter(s => Number(s.Tahun) === Number(this.selectedYear));
+        },
+
+        get pengeluaranByYear() {
+          return this.db.pengeluaran.filter(p => String(p.Tanggal || '').startsWith(String(this.selectedYear)));
+        },
+
+        get kategoriOptions() {
+          return this.db.masterJenis.filter(m => m.Tipe === 'KATEGORI').map(m => m.Nilai);
+        },
+
+        get satuanOptions() {
+          return this.db.masterJenis.filter(m => m.Tipe === 'SATUAN').map(m => m.Nilai);
+        },
+
+        get kpi() {
+          const expList = this.pengeluaranByYear.filter(p =>
+            this.dashBidangFilter === 'ALL' || String(p.Bidang).toUpperCase() === this.dashBidangFilter
+          );
+          const totalPagu = this.skkoByYear.reduce((sum, s) => sum + (Number(s.Pagu_Anggaran) || 0), 0);
+          const totalTerserap = expList.reduce((sum, p) => sum + (Number(p.Total_Biaya) || 0), 0);
+          const sisaAnggaran = totalPagu - totalTerserap;
+          const persenSerapan = totalPagu > 0 ? (totalTerserap / totalPagu) * 100 : 0;
+
+          const pendingVip = expList.filter(p =>
+            p.Sumber_Anggaran === 'VIP' && p.Status_Penagihan !== 'Lunas'
+          );
+          const tagihanBelumBayar = pendingVip.reduce((sum, p) => sum + (Number(p.Total_Biaya) || 0), 0);
+
+          return {
+            totalPagu,
+            totalTerserap,
+            sisaAnggaran,
+            persenSerapan,
+            tagihanBelumBayar,
+            jumlahTagihanPending: pendingVip.length
+          };
+        },
+
+        get skkoSummary() {
+          return this.skkoByYear.map(sk => {
+            const matchingExp = this.pengeluaranByYear.filter(p =>
+              String(p.Kode_SKKO).trim().toUpperCase() === String(sk.Kode_SKKO).trim().toUpperCase()
+            );
+            const serapVip = matchingExp.filter(p => p.Sumber_Anggaran === 'VIP').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const serapPetty = matchingExp.filter(p => p.Sumber_Anggaran === 'Petty Cash').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const terserap = serapVip + serapPetty;
+            const pagu = Number(sk.Pagu_Anggaran) || 0;
+            const sisa = pagu - terserap;
+            const persen = pagu > 0 ? (terserap / pagu) * 100 : 0;
+            return { ...sk, serapVip, serapPetty, terserap, sisa, persen };
+          });
+        },
+
+        get filteredPengeluaran() {
+          return this.pengeluaranByYear.filter(p => {
+            if (this.expFilter.bidang !== 'ALL' && String(p.Bidang).toUpperCase() !== this.expFilter.bidang) return false;
+            if (this.expFilter.sumber !== 'ALL' && p.Sumber_Anggaran !== this.expFilter.sumber) return false;
+            if (this.expFilter.month && !String(p.Tanggal).startsWith(this.expFilter.month)) return false;
+            if (this.expFilter.search) {
+              const q = this.expFilter.search.toLowerCase();
+              const text = `${p.Nama_Barang_Jasa} ${p.Kode_SKKO} ${p.Nomenklatur_SKKO} ${p.No_Invoice_Kwitansi} ${p.Keterangan}`.toLowerCase();
+              if (!text.includes(q)) return false;
+            }
+            return true;
+          }).reverse();
+        },
+
+        get vipTransactions() {
+          return this.pengeluaranByYear.filter(p => p.Sumber_Anggaran === 'VIP').reverse();
+        },
+
+        get billingStats() {
+          const vips = this.vipTransactions;
+          return {
+            belumDitagih: vips.filter(v => v.Status_Penagihan === 'Belum Ditagih').reduce((s, v) => s + (Number(v.Total_Biaya) || 0), 0),
+            prosesVerifikasi: vips.filter(v => v.Status_Penagihan === 'Proses Verifikasi').reduce((s, v) => s + (Number(v.Total_Biaya) || 0), 0),
+            lunas: vips.filter(v => v.Status_Penagihan === 'Lunas').reduce((s, v) => s + (Number(v.Total_Biaya) || 0), 0)
+          };
+        },
+
+        get filteredRAB() {
+          return this.db.rabPetty.filter(r =>
+            Number(r.Tahun) === Number(this.selectedYear) &&
+            String(r.Bulan).padStart(2, '0') === this.rabMonthFilter
+          );
+        },
+
+        get totalRABBulanIni() {
+          return this.filteredRAB.reduce((s, r) => s + (Number(r.Total_RAB) || 0), 0);
+        },
+
+        get monthlyPettyMonitoring() {
+          return this.monthsList.map(m => {
+            const prefix = `${this.selectedYear}-${m.val}`;
+            const rencana = this.db.rabPetty
+              .filter(r => Number(r.Tahun) === Number(this.selectedYear) && String(r.Bulan).padStart(2, '0') === m.val)
+              .reduce((s, r) => s + (Number(r.Total_RAB) || 0), 0);
+
+            const realisasiBulan = this.pengeluaranByYear.filter(p =>
+              p.Sumber_Anggaran === 'Petty Cash' && String(p.Tanggal).startsWith(prefix)
+            );
+            const k3 = realisasiBulan.filter(p => p.Bidang === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const keamanan = realisasiBulan.filter(p => p.Bidang === 'KEAMANAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const lingkungan = realisasiBulan.filter(p => p.Bidang === 'LINGKUNGAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const totalRealisasi = k3 + keamanan + lingkungan;
+
+            return {
+              bulan: m.val,
+              namaBulan: m.label,
+              rencana,
+              k3,
+              keamanan,
+              lingkungan,
+              totalRealisasi,
+              selisih: rencana - totalRealisasi
+            };
+          });
+        },
+
+        /* ==================== ACTIONS ==================== */
+        onSelectSkkoExp() {
+          const found = this.skkoByYear.find(s => s.Kode_SKKO === this.formExp.kodeSkko);
+          this.formExp.nomenklaturSkko = found ? found.Nomenklatur : '';
+        },
+
+        async submitPengeluaran() {
+          const ok = await this.postAction('addPengeluaran', { payload: this.formExp });
+          if (ok) {
+            this.formExp.namaBarang = '';
+            this.formExp.qty = 1;
+            this.formExp.hargaSatuan = 0;
+            this.formExp.noInvoice = '';
+            this.formExp.keterangan = '';
+            this.clearNotaScan();
+          }
+        },
+
+        async updateBilling(id, status, noInvoice) {
+          await this.postAction('updateStatusTagihan', { id, status, noInvoice });
+        },
+
+        async submitSKKO() {
+          const ok = await this.postAction('saveSKKO', { payload: this.formSkko });
+          if (ok) this.resetFormSkko();
+        },
+
+        editSKKO(sk) {
+          this.formSkko = {
+            idSkko: sk.ID_SKKO,
+            tahun: sk.Tahun,
+            kodeSkko: sk.Kode_SKKO,
+            nomenklatur: sk.Nomenklatur,
+            kategoriAnggaran: sk.Kategori_Anggaran,
+            bidangTerkait: sk.Bidang_Terkait || 'SEMUA BIDANG',
+            paguAnggaran: sk.Pagu_Anggaran
+          };
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        resetFormSkko() {
+          this.formSkko = {
+            idSkko: '',
+            tahun: this.selectedYear,
+            kodeSkko: '',
+            nomenklatur: '',
+            kategoriAnggaran: '',
+            bidangTerkait: 'SEMUA BIDANG',
+            paguAnggaran: 0
+          };
+        },
+
+        async submitRAB() {
+          this.formRab.tahun = this.selectedYear;
+          const ok = await this.postAction('addRAB', { payload: this.formRab });
+          if (ok) {
+            this.formRab.uraianKebutuhan = '';
+            this.formRab.qty = 1;
+            this.formRab.hargaSatuan = 0;
+          }
+        },
+
+        async updateRabStatus(id, status) {
+          await this.postAction('updateStatusRAB', { id, status });
+        },
+
+        async submitMasterJenis() {
+          const ok = await this.postAction('addMasterJenis', { payload: this.formMaster });
+          if (ok) {
+            this.formMaster.nilai = '';
+            this.formMaster.keterangan = '';
+          }
+        },
+
+        async deleteItem(actionName, id) {
+          if (!confirm('Yakin ingin menghapus data ini dari Spreadsheet?')) return;
+          await this.postAction(actionName, { id });
+        },
+
+        downloadRABCSV() {
+          const headers = ['No', 'Tahun', 'Bulan', 'Bidang', 'Kode SKKO', 'Uraian Kebutuhan', 'Satuan', 'Qty', 'Harga Satuan', 'Total RAB', 'Status'];
+          const rows = this.filteredRAB.map((r, i) => [
+            i + 1, r.Tahun, r.Bulan, r.Bidang, r.Kode_SKKO,
+            `"${r.Uraian_Kebutuhan}"`, r.Satuan, r.Qty, r.Harga_Satuan, r.Total_RAB, r.Status_Pengajuan
+          ]);
+          const csv = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+          const link = document.createElement('a');
+          link.setAttribute('href', encodeURI(csv));
+          link.setAttribute('download', `RAB_Petty_Cash_${this.selectedYear}_${this.rabMonthFilter}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        },
+
+        /* ==================== CHARTS ==================== */
+        renderCharts() {
+          if (this.activeMenu !== 'dashboard') return;
+
+          const ctxBulanan = document.getElementById('chartBulanan');
+          const ctxBidang = document.getElementById('chartBidang');
+          if (!ctxBulanan || !ctxBidang) return;
+
+          const expFiltered = this.pengeluaranByYear.filter(p =>
+            this.dashBidangFilter === 'ALL' || String(p.Bidang).toUpperCase() === this.dashBidangFilter
+          );
+
+          const vipMonthly = this.monthsList.map(m => {
+            const pref = `${this.selectedYear}-${m.val}`;
+            return expFiltered.filter(p => p.Sumber_Anggaran === 'VIP' && String(p.Tanggal).startsWith(pref))
+              .reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          });
+
+          const pettyMonthly = this.monthsList.map(m => {
+            const pref = `${this.selectedYear}-${m.val}`;
+            return expFiltered.filter(p => p.Sumber_Anggaran === 'Petty Cash' && String(p.Tanggal).startsWith(pref))
+              .reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          });
+
+          if (this.chartBulananInstance) this.chartBulananInstance.destroy();
+          this.chartBulananInstance = new Chart(ctxBulanan, {
+            type: 'bar',
+            data: {
+              labels: this.monthsList.map(m => m.label.substring(0, 3)),
+              datasets: [
+                { label: 'VIP', data: vipMonthly, backgroundColor: '#6366f1', borderRadius: 6 },
+                { label: 'Petty Cash', data: pettyMonthly, backgroundColor: '#14b8a6', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { stacked: true, grid: { display: false } },
+                y: { stacked: true, ticks: { callback: v => 'Rp ' + (v / 1000000).toFixed(0) + ' jt' } }
+              }
+            }
+          });
+
+          const totalK3 = this.pengeluaranByYear.filter(p => p.Bidang === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          const totalKeamanan = this.pengeluaranByYear.filter(p => p.Bidang === 'KEAMANAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          const totalLingkungan = this.pengeluaranByYear.filter(p => p.Bidang === 'LINGKUNGAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+
+          if (this.chartBidangInstance) this.chartBidangInstance.destroy();
+          this.chartBidangInstance = new Chart(ctxBidang, {
+            type: 'doughnut',
+            data: {
+              labels: ['K3', 'Keamanan', 'Lingkungan'],
+              datasets: [{
+                data: [totalK3, totalKeamanan, totalLingkungan],
+                backgroundColor: ['#f59e0b', '#3b82f6', '#10b981'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '68%',
+              plugins: { legend: { position: 'bottom' } }
+            }
+          });
+        }
+      };
+    }
+  </script>
+</body>
+</html>
