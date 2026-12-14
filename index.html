@@ -727,13 +727,13 @@
         <!-- Pengaturan Nama Pejabat Penandatangan (Layar Only) -->
         <div class="bg-slate-100/80 p-3.5 rounded-xl border border-slate-200 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
           <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (TL K3L dan Keamanan)</label>
-            <input type="text" x-model="rabSigners.tlName" @input="rabSigners.tlName = rabSigners.tlName.toUpperCase()"
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (Manager - Disetujui Oleh)</label>
+            <input type="text" x-model="rabSigners.managerName" @input="rabSigners.managerName = rabSigners.managerName.toUpperCase()"
               class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase" />
           </div>
           <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (Manager)</label>
-            <input type="text" x-model="rabSigners.managerName" @input="rabSigners.managerName = rabSigners.managerName.toUpperCase()"
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (TL K3L dan Keamanan - Disiapkan Oleh)</label>
+            <input type="text" x-model="rabSigners.tlName" @input="rabSigners.tlName = rabSigners.tlName.toUpperCase()"
               class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase" />
           </div>
         </div>
@@ -809,16 +809,16 @@
           </div>
         </div>
 
-        <!-- ==================== FORMAT CETAK PDF RESMI (SESUAI GAMBAR HEADER 3 KOLOM & HEADER 2) ==================== -->
+        <!-- ==================== FORMAT CETAK PDF RESMI ==================== -->
         <div class="hidden print-only w-full text-black">
-          <!-- HEADER 1: TABEL 3 KOLOM SESUAI CONTOH GAMBAR -->
-          <table class="rab-header-table" style="margin-bottom: 0;">
+          <!-- HEADER 1: TABEL 3 KOLOM (FONT DETAIL DIKECILKAN ~2PT MENJADI 6.5PT) -->
+          <table class="rab-header-table" style="margin-bottom: 12px;">
             <tr>
               <!-- Kolom 1: Logo PLN + Detail UPDL Banjarbaru -->
               <td style="width: 39%; padding: 6px 8px; vertical-align: middle;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" style="width: 44px; height: 52px; object-fit: contain; flex-shrink: 0;" />
-                  <div style="font-size: 8.5pt; line-height: 1.25; color: #000;">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" style="width: 40px; height: 48px; object-fit: contain; flex-shrink: 0;" />
+                  <div style="font-size: 6.5pt; line-height: 1.3; color: #000;">
                     <div>PT PLN (PERSERO) PUSDIKLAT</div>
                     <div>UPDL BANJARBARU</div>
                     <div>Jl. A. Yani KM 32 , Loktabat</div>
@@ -827,14 +827,17 @@
                 </div>
               </td>
 
-              <!-- Kolom 2: Logo Danantara Indonesia -->
+              <!-- Kolom 2: Logo Danantara Indonesia (danantara-logo-black-v3) -->
               <td style="width: 33%; padding: 6px 8px; text-align: center; vertical-align: middle;">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/5/5d/Danantara_Indonesia_%28no_SW%29.svg" alt="Danantara Indonesia" style="height: 36px; max-width: 100%; object-fit: contain; margin: 0 auto; display: block;" />
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e5/Danantara_Indonesia.svg"
+                  onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/commons/5/5d/Danantara_Indonesia_%28no_SW%29.svg';"
+                  alt="Danantara Indonesia"
+                  style="height: 36px; max-width: 100%; object-fit: contain; margin: 0 auto; display: block;" />
               </td>
 
-              <!-- Kolom 3: Detail Dokumen -->
+              <!-- Kolom 3: Detail Dokumen (6.5pt) -->
               <td style="width: 28%; padding: 6px 8px; vertical-align: middle;">
-                <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; line-height: 1.3;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 6.5pt; line-height: 1.35;">
                   <tr>
                     <td style="border: none !important; padding: 0; width: 34%;">No.Dok</td>
                     <td style="border: none !important; padding: 0;">: R.PF.UDJKT-PAK.04.05.00</td>
@@ -856,14 +859,11 @@
             </tr>
           </table>
 
-          <!-- HEADER 2: NAMA DOKUMEN -->
-          <table class="rab-header-table" style="margin-top: -1.5px; margin-bottom: 10px;">
-            <tr>
-              <td style="padding: 7px 10px; text-align: center; font-weight: bold; font-size: 11pt; letter-spacing: 0.2px;">
-                RENCANA ANGGARAN BIAYA PT PLN (PERSERO) UPDL BANJARBARU
-              </td>
-            </tr>
-          </table>
+          <!-- HEADER 2: TANPA BORDER & DIPISAH PENULISANNYA -->
+          <div style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.35; margin-bottom: 12px;">
+            <div>RENCANA ANGGARAN BIAYA</div>
+            <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
+          </div>
 
           <!-- METADATA BAGIAN, KEPERLUAN, BULAN (MENYESUAIKAN RAB) -->
           <table style="margin-bottom: 6px; font-size: 9.5pt;">
@@ -960,22 +960,22 @@
             </tbody>
           </table>
 
-          <!-- FIELD TANDA TANGAN / PENGESAHAN (2 KOLOM, 4 BARIS) -->
+          <!-- FIELD TANDA TANGAN / PENGESAHAN (POSISI DISETUJUI DI KIRI & DISIAPKAN DI KANAN) -->
           <table style="width: 100%; text-align: center; font-size: 9.5pt; margin-top: 22px; border-collapse: collapse;">
             <!-- Row 1: Lokasi Banjarbaru & Tanggal sesuai tanggal cetak -->
             <tr>
               <td style="width: 50%; padding: 2px 8px;"></td>
               <td style="width: 50%; padding: 2px 8px;" x-text="'Banjarbaru, ' + getTodayPrintDateIndo()"></td>
             </tr>
-            <!-- Row 2: Penandatangan -->
+            <!-- Row 2: Penandatangan (Ditukar: Kiri Disetujui / MANAGER, Kanan Disiapkan / TL K3L DAN KEAMANAN) -->
             <tr>
-              <td style="padding: 2px 8px;">
-                <div>Disiapkan oleh :</div>
-                <div style="font-weight: bold;">TL K3L DAN KEAMANAN</div>
-              </td>
               <td style="padding: 2px 8px;">
                 <div>Disetujui oleh :</div>
                 <div style="font-weight: bold;">MANAGER</div>
+              </td>
+              <td style="padding: 2px 8px;">
+                <div>Disiapkan oleh :</div>
+                <div style="font-weight: bold;">TL K3L DAN KEAMANAN</div>
               </td>
             </tr>
             <!-- Row 3: Field Tanda Tangan -->
@@ -985,8 +985,8 @@
             </tr>
             <!-- Row 4: Nama Pejabat -->
             <tr>
-              <td style="font-weight: bold; text-decoration: underline; padding: 2px 8px;" x-text="rabSigners.tlName"></td>
               <td style="font-weight: bold; text-decoration: underline; padding: 2px 8px;" x-text="rabSigners.managerName"></td>
+              <td style="font-weight: bold; text-decoration: underline; padding: 2px 8px;" x-text="rabSigners.tlName"></td>
             </tr>
           </table>
         </div>
@@ -1248,8 +1248,8 @@
         chartBidangInstance: null,
 
         rabSigners: {
-          tlName: 'ALIF IQBAL ROSYIDI',
-          managerName: 'SATRIA INDRAPRASTA'
+          managerName: 'SATRIA INDRAPRASTA',
+          tlName: 'ALIF IQBAL ROSYIDI'
         },
 
         cameraModal: {
