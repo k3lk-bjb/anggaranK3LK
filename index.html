@@ -16,12 +16,37 @@
   <style>
     [x-cloak] { display: none !important; }
     @media print {
-      @page { size: A4 landscape; margin: 12mm; }
+      @page { size: A4 portrait; margin: 10mm 12mm; }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      body { background: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      main { padding: 0 !important; max-width: 100% !important; }
+      html, body {
+        background: white !important;
+        color: #000 !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      main { padding: 0 !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; }
       .shadow-sm, .shadow-md { box-shadow: none !important; }
+      .rab-print-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 10pt !important;
+      }
+      .rab-print-table th,
+      .rab-print-table td {
+        border: 1px solid #000 !important;
+        padding: 4px 6px !important;
+        color: #000 !important;
+      }
+      .rab-print-table th {
+        background-color: #f1f5f9 !important;
+        font-weight: bold !important;
+        text-align: center !important;
+      }
+      .rab-box-border {
+        border: 1px solid #000 !important;
+      }
     }
   </style>
 </head>
@@ -35,7 +60,7 @@
     </div>
   </div>
 
-  <!-- MODAL LIVE KAMERA NOTA (WEBCAM / KAMERA HP LANGSUNG) -->
+  <!-- MODAL LIVE KAMERA NOTA -->
   <div x-show="cameraModal.open" x-cloak class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
@@ -315,7 +340,6 @@
               </div>
             </div>
 
-            <!-- Progress Bar & Preview Hasil Scan OCR -->
             <div x-show="ocrState.processing || formExp.fotoNotaBase64" x-transition class="mt-4 pt-4 border-t border-indigo-200/60 grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
               <div x-show="formExp.fotoNotaBase64" class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
                 <img :src="formExp.fotoNotaBase64" alt="Preview Nota" class="w-full max-h-44 object-contain rounded-lg bg-slate-100" />
@@ -353,7 +377,6 @@
             </div>
           </div>
 
-          <!-- FORM INPUT DETAIL PENGELUARAN -->
           <form @submit.prevent="submitPengeluaran" class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Transaksi *</label>
@@ -610,12 +633,12 @@
         </div>
       </section>
 
-      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH) ==================== -->
+      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH + FORMAT CETAK PDF RESMI PLN) ==================== -->
       <section x-show="activeMenu === 'rab'" x-cloak>
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Rencana Anggaran Petty Cash</h2>
-            <p class="text-sm text-slate-500">Perencanaan kebutuhan bulanan (RAB Petty) & cetak form permintaan resmi (`Rek_RAB_Petty`).</p>
+            <p class="text-sm text-slate-500">Perencanaan kebutuhan bulanan (RAB Petty) & cetak PDF resmi format PT PLN (Persero) UPDL Banjarbaru.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select x-model="rabMonthFilter" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium">
@@ -632,6 +655,7 @@
           </div>
         </div>
 
+        <!-- Form Input RAB Bulanan (Disembunyikan saat Print) -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 no-print">
           <h3 class="font-bold text-slate-800 text-sm mb-3">Tambah Item Perencanaan Petty Cash</h3>
           <form @submit.prevent="submitRAB" class="grid grid-cols-1 md:grid-cols-6 gap-3">
@@ -654,7 +678,7 @@
             <div class="md:col-span-2">
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Uraian Kebutuhan</label>
               <input type="text" x-model="formRab.uraianKebutuhan" @input="formRab.uraianKebutuhan = formRab.uraianKebutuhan.toUpperCase()" required
-                placeholder="CONTOH: PENGISIAN TABUNG OKSIGEN KLINIK"
+                placeholder="CONTOH: PENGISIAN ULANG KOTAK P3K"
                 class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase" />
             </div>
             <div>
@@ -668,12 +692,12 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Qty</label>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Volume</label>
                 <input type="number" step="any" min="1" x-model.number="formRab.qty" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">Satuan</label>
-                <input type="text" x-model="formRab.satuan" @input="formRab.satuan = formRab.satuan.toUpperCase()" required placeholder="PCS"
+                <input type="text" x-model="formRab.satuan" @input="formRab.satuan = formRab.satuan.toUpperCase()" required placeholder="LOT"
                   class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs uppercase" />
               </div>
             </div>
@@ -683,7 +707,7 @@
             </div>
             <div class="md:col-span-2 flex items-end">
               <div class="text-xs text-slate-600 py-2">
-                Estimasi Total: <strong class="text-indigo-700 text-sm" x-text="formatRupiah((Number(formRab.qty)||0)*(Number(formRab.hargaSatuan)||0))"></strong>
+                Estimasi Subtotal: <strong class="text-indigo-700 text-sm" x-text="formatRupiah((Number(formRab.qty)||0)*(Number(formRab.hargaSatuan)||0))"></strong>
               </div>
             </div>
             <div class="md:col-span-2 flex items-end justify-end">
@@ -694,37 +718,49 @@
           </form>
         </div>
 
-        <div class="hidden print-only mb-4 border-b-2 border-slate-800 pb-3">
-          <h1 class="text-lg font-bold uppercase">FORMULIR PERMINTAAN RENCANA ANGGARAN BIAYA (RAB) PETTY CASH</h1>
-          <p class="text-xs text-slate-600" x-text="'Periode Bulan: ' + getMonthName(rabMonthFilter) + ' ' + selectedYear + ' • Bidang K3, Keamanan & Lingkungan'"></p>
+        <!-- Pengaturan Nama Pejabat Penandatangan (Layar Only, Tidak Ikut Tercetak sebagai Input) -->
+        <div class="bg-slate-100/80 p-3.5 rounded-xl border border-slate-200 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (TL K3L dan Keamanan)</label>
+            <input type="text" x-model="rabSigners.tlName" @input="rabSigners.tlName = rabSigners.tlName.toUpperCase()"
+              class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (Manager)</label>
+            <input type="text" x-model="rabSigners.managerName" @input="rabSigners.managerName = rabSigners.managerName.toUpperCase()"
+              class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase" />
+          </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- ==================== TAMPILAN LAYAR (INTERAKTIF) ==================== -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th class="px-5 py-3">No</th>
-                  <th class="px-5 py-3">Bidang</th>
-                  <th class="px-5 py-3">Kode SKKO</th>
-                  <th class="px-5 py-3">Uraian Kebutuhan</th>
-                  <th class="px-5 py-3 text-center">Vol / Satuan</th>
-                  <th class="px-5 py-3 text-right">Harga Satuan</th>
-                  <th class="px-5 py-3 text-right">Jumlah (Rp)</th>
-                  <th class="px-5 py-3 text-center no-print">Status & Aksi</th>
+                  <th class="px-4 py-3">No</th>
+                  <th class="px-4 py-3">Bidang</th>
+                  <th class="px-4 py-3">Kode SKKO</th>
+                  <th class="px-4 py-3">Jenis Pekerjaan / Item</th>
+                  <th class="px-4 py-3 text-center">Satuan</th>
+                  <th class="px-4 py-3 text-center">Volume</th>
+                  <th class="px-4 py-3 text-right">Harga Satuan</th>
+                  <th class="px-4 py-3 text-right">Jumlah (Rp)</th>
+                  <th class="px-4 py-3 text-center">Status & Aksi</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <template x-for="(r, idx) in filteredRAB" :key="r.ID_RAB">
                   <tr>
-                    <td class="px-5 py-3 text-xs text-slate-500" x-text="idx + 1"></td>
-                    <td class="px-5 py-3 font-bold text-xs" x-text="r.Bidang"></td>
-                    <td class="px-5 py-3 font-mono text-xs text-indigo-700" x-text="r.Kode_SKKO"></td>
-                    <td class="px-5 py-3 font-medium text-slate-800" x-text="r.Uraian_Kebutuhan"></td>
-                    <td class="px-5 py-3 text-center text-xs" x-text="r.Qty + ' ' + r.Satuan"></td>
-                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(r.Harga_Satuan)"></td>
-                    <td class="px-5 py-3 text-right font-bold text-slate-900" x-text="formatRupiah(r.Total_RAB)"></td>
-                    <td class="px-5 py-3 text-center no-print">
+                    <td class="px-4 py-3 text-xs text-slate-500" x-text="idx + 1"></td>
+                    <td class="px-4 py-3 font-bold text-xs" x-text="r.Bidang"></td>
+                    <td class="px-4 py-3 font-mono text-xs text-indigo-700" x-text="r.Kode_SKKO"></td>
+                    <td class="px-4 py-3 font-medium text-slate-800" x-text="r.Uraian_Kebutuhan"></td>
+                    <td class="px-4 py-3 text-center text-xs" x-text="r.Satuan"></td>
+                    <td class="px-4 py-3 text-center text-xs font-semibold" x-text="r.Qty"></td>
+                    <td class="px-4 py-3 text-right text-xs" x-text="formatRupiah(r.Harga_Satuan)"></td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900" x-text="formatRupiah(r.Total_RAB)"></td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
                       <select :value="r.Status_Pengajuan" @change="updateRabStatus(r.ID_RAB, $event.target.value)"
                         class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold mr-1">
                         <option value="DRAFT">DRAFT</option>
@@ -738,33 +774,204 @@
                   </tr>
                 </template>
                 <tr x-show="filteredRAB.length === 0">
-                  <td colspan="8" class="px-6 py-8 text-center text-slate-400">Belum ada rencana anggaran Petty Cash untuk bulan ini.</td>
+                  <td colspan="9" class="px-6 py-8 text-center text-slate-400">Belum ada rencana anggaran Petty Cash untuk bulan ini.</td>
                 </tr>
               </tbody>
-              <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
+              <tfoot class="bg-slate-50 text-xs border-t border-slate-200">
                 <tr>
-                  <td colspan="6" class="px-5 py-3 text-right uppercase text-xs">Total Permintaan RAB Petty Cash:</td>
-                  <td class="px-5 py-3 text-right text-indigo-700" x-text="formatRupiah(totalRABBulanIni)"></td>
-                  <td class="no-print"></td>
+                  <td colspan="7" class="px-4 py-2 text-right font-bold uppercase text-slate-600">Subtotal :</td>
+                  <td class="px-4 py-2 text-right font-bold text-slate-900" x-text="formatRupiah(rabCalculation.subtotal)"></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td colspan="7" class="px-4 py-2 text-right font-semibold uppercase text-slate-500">DPP Nilai Lain (11/12) :</td>
+                  <td class="px-4 py-2 text-right font-semibold text-slate-700" x-text="formatRupiah(rabCalculation.dpp)"></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td colspan="7" class="px-4 py-2 text-right font-semibold uppercase text-slate-500">PPN (12% x DPP) :</td>
+                  <td class="px-4 py-2 text-right font-semibold text-slate-700" x-text="formatRupiah(rabCalculation.ppn)"></td>
+                  <td></td>
+                </tr>
+                <tr class="bg-indigo-50/70 text-sm">
+                  <td colspan="7" class="px-4 py-2.5 text-right font-extrabold uppercase text-indigo-900">Total Permintaan RAB :</td>
+                  <td class="px-4 py-2.5 text-right font-extrabold text-indigo-700" x-text="formatRupiah(rabCalculation.total)"></td>
+                  <td></td>
                 </tr>
               </tfoot>
             </table>
           </div>
         </div>
 
-        <div class="hidden print-only mt-10 grid grid-cols-3 gap-8 text-center text-xs">
-          <div>
-            <p class="mb-16">Disiapkan Oleh,</p>
-            <p class="font-bold underline">Admin Keuangan Bidang</p>
+        <!-- ==================== FORMAT CETAK PDF RESMI (SESUAI TEMPLATE PLN UPDL BANJARBARU) ==================== -->
+        <div class="hidden print-only w-full text-black">
+          <!-- 1. HEADER LENGKAP TANPA PERUBAHAN -->
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-start gap-3">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-12 h-14 object-contain" />
+              <div class="leading-snug text-[10pt]">
+                <p class="font-bold">PT PLN (PERSERO) PUSDIKLAT</p>
+                <p class="font-bold">UPDL BANJARBARU</p>
+                <p class="text-[8.5pt]">Jl. A. Yani KM 32, Loktabat</p>
+                <p class="text-[8.5pt]">Banjarbaru, Kalimantan Selatan</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 border border-slate-300 rounded">
+                <span class="font-extrabold text-[11pt] tracking-tight text-slate-800">Danantara</span>
+                <span class="text-[9pt] font-semibold text-red-600">Indonesia</span>
+              </div>
+            </div>
           </div>
-          <div>
-            <p class="mb-16">Diperiksa Oleh,</p>
-            <p class="font-bold underline">Asman K3L & Keamanan</p>
-          </div>
-          <div>
-            <p class="mb-16">Disetujui Oleh,</p>
-            <p class="font-bold underline">Manajer Unit</p>
-          </div>
+
+          <!-- KOTAK JUDUL & METADATA DOKUMEN -->
+          <table class="w-full border-collapse mb-3 text-[9.5pt]" style="border: 1px solid #000;">
+            <tr>
+              <td rowspan="4" class="text-center font-bold align-middle" style="border: 1px solid #000; width: 64%; font-size: 11pt;">
+                <div>RENCANA ANGGARAN BIAYA</div>
+                <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
+              </td>
+              <td style="border: 1px solid #000; padding: 2px 6px; width: 14%;">No.Dok</td>
+              <td style="border: 1px solid #000; padding: 2px 6px; width: 22%;">: R.PF.UDJKT-PAK.04.05.00</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">Revisi</td>
+              <td style="border: 1px solid #000; padding: 2px 6px;">: 0</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">Tanggal</td>
+              <td style="border: 1px solid #000; padding: 2px 6px;">: 31 Mei 2013</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">Halaman</td>
+              <td style="border: 1px solid #000; padding: 2px 6px;">: 1/1</td>
+            </tr>
+          </table>
+
+          <!-- 2. METADATA BAGIAN, KEPERLUAN, BULAN (MENYESUAIKAN RAB) -->
+          <table class="mb-2 text-[10pt]">
+            <tr>
+              <td class="pr-6 py-0.5 font-normal">Bagian</td>
+              <td class="py-0.5 font-semibold">: K3L dan KAM</td>
+            </tr>
+            <tr>
+              <td class="pr-6 py-0.5 font-normal">Keperluan</td>
+              <td class="py-0.5 font-semibold">: Permohonan Kas Kecil</td>
+            </tr>
+            <tr>
+              <td class="pr-6 py-0.5 font-normal">Bulan</td>
+              <td class="py-0.5 font-semibold" x-text="': ' + getMonthName(rabMonthFilter) + ' ' + selectedYear"></td>
+            </tr>
+          </table>
+
+          <p class="text-[10pt] mb-1.5">Dengan perincian :</p>
+
+          <!-- 3 & 4. TABEL RINCIAN RAB (TANPA BIDANG & SKKO, KOLOM SATUAN & VOLUME TERPISAH) -->
+          <table class="rab-print-table mb-4">
+            <thead>
+              <tr>
+                <th style="width: 6%;">NO</th>
+                <th style="width: 44%;">JENIS PEKERJAAN / ITEM</th>
+                <th style="width: 10%;">SATUAN</th>
+                <th style="width: 10%;">VOLUME</th>
+                <th style="width: 15%;">HARGA SATUAN</th>
+                <th style="width: 15%;">JUMLAH</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="(r, idx) in filteredRAB" :key="'print-' + r.ID_RAB">
+                <tr>
+                  <td class="text-center" x-text="idx + 1"></td>
+                  <td x-text="r.Uraian_Kebutuhan"></td>
+                  <td class="text-center" x-text="r.Satuan"></td>
+                  <td class="text-center" x-text="r.Qty"></td>
+                  <td class="text-right">
+                    <div class="flex justify-between">
+                      <span>Rp</span>
+                      <span x-text="formatNumberAccounting(r.Harga_Satuan)"></span>
+                    </div>
+                  </td>
+                  <td class="text-right">
+                    <div class="flex justify-between">
+                      <span>Rp</span>
+                      <span x-text="formatNumberAccounting(r.Total_RAB)"></span>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="filteredRAB.length === 0">
+                <td colspan="6" class="text-center py-4">Tidak ada item RAB pada periode bulan ini.</td>
+              </tr>
+
+              <!-- 5. PERHITUNGAN AKHIR: SUBTOTAL, DPP NILAI LAIN, PPN, TOTAL -->
+              <tr>
+                <td colspan="5" class="text-center font-bold">SUBTOTAL</td>
+                <td class="text-right font-bold">
+                  <div class="flex justify-between">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(rabCalculation.subtotal)"></span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="5" class="text-center font-bold">DPP NILAI LAIN</td>
+                <td class="text-right font-bold">
+                  <div class="flex justify-between">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(rabCalculation.dpp)"></span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="5" class="text-center font-bold">PPN</td>
+                <td class="text-right font-bold">
+                  <div class="flex justify-between">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(rabCalculation.ppn)"></span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="5" class="text-center font-bold">TOTAL</td>
+                <td class="text-right font-bold">
+                  <div class="flex justify-between">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(rabCalculation.total)"></span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 6. FIELD TANDA TANGAN / PENGESAHAN (2 KOLOM, 4 BARIS) -->
+          <table class="w-full text-center text-[10pt] mt-6" style="border-collapse: collapse;">
+            <!-- Row 1: Lokasi Banjarbaru & Tanggal sesuai tanggal cetak -->
+            <tr>
+              <td style="width: 50%; padding: 2px 8px;"></td>
+              <td style="width: 50%; padding: 2px 8px;" x-text="'Banjarbaru, ' + getTodayPrintDateIndo()"></td>
+            </tr>
+            <!-- Row 2: Penandatangan -->
+            <tr>
+              <td style="padding: 2px 8px;">
+                <div>Disiapkan oleh :</div>
+                <div class="font-bold">TL K3L DAN KEAMANAN</div>
+              </td>
+              <td style="padding: 2px 8px;">
+                <div>Disetujui oleh :</div>
+                <div class="font-bold">MANAGER</div>
+              </td>
+            </tr>
+            <!-- Row 3: Field Tanda Tangan -->
+            <tr>
+              <td style="height: 68px;"></td>
+              <td style="height: 68px;"></td>
+            </tr>
+            <!-- Row 4: Nama Pejabat -->
+            <tr>
+              <td class="font-bold underline" style="padding: 2px 8px;" x-text="rabSigners.tlName"></td>
+              <td class="font-bold underline" style="padding: 2px 8px;" x-text="rabSigners.managerName"></td>
+            </tr>
+          </table>
         </div>
       </section>
 
@@ -1023,6 +1230,11 @@
         chartBulananInstance: null,
         chartBidangInstance: null,
 
+        rabSigners: {
+          tlName: 'ALIF IQBAL ROSYIDI',
+          managerName: 'SATRIA INDRAPRASTA'
+        },
+
         cameraModal: {
           open: false,
           stream: null,
@@ -1099,7 +1311,7 @@
           bidang: 'K3',
           kodeSkko: '',
           uraianKebutuhan: '',
-          satuan: 'PCS',
+          satuan: 'LOT',
           qty: 1,
           hargaSatuan: 0,
           statusPengajuan: 'DIAJUKAN'
@@ -1135,9 +1347,26 @@
           }).format(val);
         },
 
+        formatNumberAccounting(num) {
+          const val = Number(num) || 0;
+          return new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          }).format(val);
+        },
+
         getMonthName(mVal) {
           const found = this.monthsList.find(m => m.val === String(mVal).padStart(2, '0'));
           return found ? found.label : mVal;
+        },
+
+        getTodayPrintDateIndo() {
+          return new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Makassar',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          }).format(new Date());
         },
 
         /* ==================== LIVE KAMERA NOTA (WEBRTC / GETUSERMEDIA) ==================== */
@@ -1312,7 +1541,6 @@
             .map(l => l.trim())
             .filter(l => l.length > 1);
 
-          // 1. EKSTRAKSI TANGGAL
           const monthMap = {
             jan: '01', januari: '01', january: '01',
             feb: '02', februari: '02', february: '02',
@@ -1350,7 +1578,6 @@
             this.formExp.tanggal = detectedDate;
           }
 
-          // 2. EKSTRAKSI NO. INVOICE / KWITANSI
           let detectedInvoice = '';
           const invRegex = /(?:NO\.?\s*(?:NOTA|INVOICE|INV|KWITANSI|BON|STRUK|FAKTUR|REF)?|INVOICE|INV|KWITANSI|NOTA)\s*[:\-#]?\s*([A-Z0-9\/\-\.]{3,25})/i;
           for (const line of lines) {
@@ -1364,7 +1591,6 @@
             this.formExp.noInvoice = detectedInvoice;
           }
 
-          // 3. EKSTRAKSI TOTAL BIAYA (BIAYA AKHIR)
           const parseIdrNumber = str => {
             let cleaned = str.replace(/[\.,]00\b/, '');
             const digits = cleaned.replace(/[^\d]/g, '');
@@ -1403,7 +1629,6 @@
             this.formExp.hargaSatuan = detectedTotal;
           }
 
-          // 4. EKSTRAKSI NAMA BARANG / JASA & KETERANGAN NOTA
           const merchantLine = lines.find(l => l.length >= 4 && !/^\d+$/.test(l) && !/NOTA|KWITANSI|INVOICE|TANGGAL|DATE|JL\.|JALAN|TELP/i.test(l)) || '';
           const itemLines = lines.filter(l =>
             l !== merchantLine &&
@@ -1576,8 +1801,12 @@
           );
         },
 
-        get totalRABBulanIni() {
-          return this.filteredRAB.reduce((s, r) => s + (Number(r.Total_RAB) || 0), 0);
+        get rabCalculation() {
+          const subtotal = this.filteredRAB.reduce((s, r) => s + (Number(r.Total_RAB) || 0), 0);
+          const dpp = Math.round((subtotal * 11) / 12);
+          const ppn = Math.round(dpp * 0.12);
+          const total = subtotal + ppn;
+          return { subtotal, dpp, ppn, total };
         },
 
         get monthlyPettyMonitoring() {
@@ -1688,11 +1917,15 @@
         },
 
         downloadRABCSV() {
-          const headers = ['No', 'Tahun', 'Bulan', 'Bidang', 'Kode SKKO', 'Uraian Kebutuhan', 'Satuan', 'Qty', 'Harga Satuan', 'Total RAB', 'Status'];
+          const headers = ['No', 'Jenis Pekerjaan / Item', 'Satuan', 'Volume', 'Harga Satuan', 'Jumlah'];
           const rows = this.filteredRAB.map((r, i) => [
-            i + 1, r.Tahun, r.Bulan, r.Bidang, r.Kode_SKKO,
-            `"${r.Uraian_Kebutuhan}"`, r.Satuan, r.Qty, r.Harga_Satuan, r.Total_RAB, r.Status_Pengajuan
+            i + 1, `"${r.Uraian_Kebutuhan}"`, r.Satuan, r.Qty, r.Harga_Satuan, r.Total_RAB
           ]);
+          rows.push(['', 'SUBTOTAL', '', '', '', this.rabCalculation.subtotal]);
+          rows.push(['', 'DPP NILAI LAIN', '', '', '', this.rabCalculation.dpp]);
+          rows.push(['', 'PPN (12%)', '', '', '', this.rabCalculation.ppn]);
+          rows.push(['', 'TOTAL', '', '', '', this.rabCalculation.total]);
+
           const csv = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
           const link = document.createElement('a');
           link.setAttribute('href', encodeURI(csv));
