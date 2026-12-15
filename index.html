@@ -16,7 +16,7 @@
   <style>
     [x-cloak] { display: none !important; }
     @media print {
-      @page { size: A4 portrait; margin: 9mm 11mm; }
+      @page { size: A4 portrait; margin: 10mm 12mm; }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
       html, body {
@@ -52,6 +52,21 @@
       }
       .rab-print-table th {
         background-color: #f1f5f9 !important;
+        font-weight: bold !important;
+        text-align: center !important;
+      }
+      .rekap-petty-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9pt !important;
+      }
+      .rekap-petty-table th,
+      .rekap-petty-table td {
+        border: 1px solid #000 !important;
+        padding: 5px 7px !important;
+        color: #000 !important;
+      }
+      .rekap-petty-table th {
         font-weight: bold !important;
         text-align: center !important;
       }
@@ -657,7 +672,7 @@
             <button @click="downloadRABCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Download Excel (CSV)
             </button>
-            <button onclick="window.print()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-medium">
+            <button @click="triggerPrint('rab')" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-medium">
               <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF Form RAB
             </button>
           </div>
@@ -811,30 +826,24 @@
           </div>
         </div>
 
-        <!-- ==================== FORMAT CETAK PDF RESMI (LOCK IDENTITY LOGO PLN HORIZONTAL & DANANTARA V3) ==================== -->
-        <div class="hidden print-only w-full text-black">
+        <!-- ==================== FORMAT CETAK PDF RESMI RAB ==================== -->
+        <div x-show="printMode === 'rab'" class="hidden print-only w-full text-black">
           <!-- HEADER 1: TABEL 3 KOLOM -->
           <table class="rab-header-table" style="margin-bottom: 10px;">
             <tr>
-              <!-- Kolom 1: Logo_PLN_horizontal.png (Lock Aspect Ratio) + Detail UPDL Banjarbaru -->
               <td style="width: 41%; padding: 5px 8px; vertical-align: middle;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <!-- Prioritas file lokal Logo_PLN_horizontal.png, fallback ke SVG resmi presisi identik tanpa distorsi -->
                   <div style="flex-shrink: 0; display: flex; align-items: center;">
                     <img src="Logo_PLN_horizontal.png"
                       alt="Logo PLN"
                       onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
                       style="height: 36px; width: auto; max-width: 96px; object-fit: contain; display: block;" />
                     <svg viewBox="0 0 315 115" preserveAspectRatio="xMidYMid meet" style="height: 36px; width: auto; max-width: 96px; display: none;" xmlns="http://www.w3.org/2000/svg">
-                      <!-- Kotak Kuning PLN -->
                       <rect x="0" y="0" width="112" height="115" fill="#F6EB14"/>
-                      <!-- 3 Gelombang Biru -->
                       <path d="M18 43 Q 37 33, 56 43 T 94 43" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
                       <path d="M18 61 Q 37 51, 56 61 T 94 61" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
                       <path d="M18 79 Q 37 69, 56 79 T 94 79" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
-                      <!-- Petir Merah -->
                       <polygon points="64,13 33,64 55,64 46,104 82,51 59,51" fill="#ED1C24"/>
-                      <!-- Tipografi PLN Biru -->
                       <text x="130" y="88" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="82" letter-spacing="4" fill="#189AD6">PLN</text>
                     </svg>
                   </div>
@@ -848,7 +857,6 @@
                 </div>
               </td>
 
-              <!-- Kolom 2: danantara-logo-black-v3.png (Lock Aspect Ratio) -->
               <td style="width: 32%; padding: 5px 8px; text-align: center; vertical-align: middle;">
                 <div style="display: flex; align-items: center; justify-content: center; width: 100%;">
                   <img src="danantara-logo-black-v3.png"
@@ -856,19 +864,15 @@
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
                     style="height: 36px; width: auto; max-width: 155px; object-fit: contain; margin: 0 auto; display: block;" />
                   <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 36px; width: auto; max-width: 155px; margin: 0 auto; display: none;" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Huruf D Hitam Solid -->
                     <path d="M14 12 H66 C100 12 120 33 120 65 C120 97 100 118 66 118 H14 C39 102 51 85 51 65 C51 45 39 28 14 12 Z" fill="#000000"/>
-                    <!-- Sayap Garuda Merah & Putih -->
                     <path d="M21 53 C49 41 77 42 100 53 C85 58 67 60 51 64 L21 53 Z" fill="#E30613"/>
                     <path d="M30 67 C53 61 77 63 98 72 C83 78 66 83 53 90 L30 67 Z" fill="#FFFFFF"/>
-                    <!-- Tipografi Danantara Indonesia -->
                     <text x="136" y="58" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Danantara</text>
                     <text x="136" y="109" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Indonesia</text>
                   </svg>
                 </div>
               </td>
 
-              <!-- Kolom 3: Detail Dokumen -->
               <td style="width: 27%; padding: 5px 8px; vertical-align: middle;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 6.5pt; line-height: 1.35;">
                   <tr>
@@ -892,13 +896,12 @@
             </tr>
           </table>
 
-          <!-- HEADER 2: TANPA BORDER & DIPISAH PENULISANNYA -->
+          <!-- HEADER 2 -->
           <div style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.35; margin-bottom: 10px;">
             <div>RENCANA ANGGARAN BIAYA</div>
             <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
           </div>
 
-          <!-- METADATA BAGIAN, KEPERLUAN, BULAN -->
           <table style="margin-bottom: 5px; font-size: 7pt; line-height: 1.35;">
             <tr>
               <td style="padding-right: 20px; padding-bottom: 1px;">Bagian</td>
@@ -916,7 +919,6 @@
 
           <p style="font-size: 7pt; margin-bottom: 4px;">Dengan perincian :</p>
 
-          <!-- TABEL RINCIAN RAB -->
           <table class="rab-print-table" style="margin-bottom: 12px;">
             <thead>
               <tr>
@@ -953,7 +955,6 @@
                 <td colspan="6" style="text-align: center; padding: 10px;">Tidak ada item RAB pada periode bulan ini.</td>
               </tr>
 
-              <!-- PERHITUNGAN AKHIR: SUBTOTAL, DPP NILAI LAIN, PPN, TOTAL -->
               <tr>
                 <td colspan="5" style="text-align: center; font-weight: bold;">SUBTOTAL</td>
                 <td style="font-weight: bold;">
@@ -993,7 +994,6 @@
             </tbody>
           </table>
 
-          <!-- FIELD TANDA TANGAN / PENGESAHAN -->
           <table style="width: 100%; text-align: center; font-size: 7pt; margin-top: 16px; border-collapse: collapse;">
             <tr>
               <td style="width: 50%; padding: 2px 8px;"></td>
@@ -1021,9 +1021,9 @@
         </div>
       </section>
 
-      <!-- ==================== 5. MONITORING ANGGARAN (TAHUNAN & PETTY CASH) ==================== -->
+      <!-- ==================== 5. MONITORING ANGGARAN (TAHUNAN & PETTY CASH + CETAK REKAP_PETTY) ==================== -->
       <section x-show="activeMenu === 'monitoring'" x-cloak>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Monitoring Anggaran</h2>
             <p class="text-sm text-slate-500">Perbandingan pagu vs realisasi untuk Anggaran Tahunan (M.SKKO) dan Petty Cash Bulanan.</p>
@@ -1036,7 +1036,8 @@
           </div>
         </div>
 
-        <div x-show="monTab === 'tahunan'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- TAB 1: MONITORING ANGGARAN TAHUNAN (M.SKKO) -->
+        <div x-show="monTab === 'tahunan'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
             <h3 class="font-bold text-slate-800 text-sm" x-text="'Monitoring Realisasi SKKO Tahunan — Tahun ' + selectedYear"></h3>
           </div>
@@ -1070,38 +1071,223 @@
           </div>
         </div>
 
-        <div x-show="monTab === 'petty'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-6 py-4 border-b border-slate-100">
-            <h3 class="font-bold text-slate-800 text-sm" x-text="'Monitoring Rencana (RAB) vs Realisasi Petty Cash per Bulan — Tahun ' + selectedYear"></h3>
+        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN + TOMBOL UNDUH DOKUMEN REKAP_PETTY -->
+        <div x-show="monTab === 'petty'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+          <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm" x-text="'Monitoring Rencana (RAB) vs Realisasi Petty Cash per Bulan — Tahun ' + selectedYear"></h3>
+              <p class="text-xs text-slate-400">Klik tombol <strong>Unduh Dokumen</strong> pada masing-masing bulan untuk mencetak / mengunduh PDF Rekap Biaya Operasional Keperluan Kantor.</p>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th class="px-5 py-3">Bulan</th>
-                  <th class="px-5 py-3 text-right">Rencana (RAB Disetujui/Diajukan)</th>
-                  <th class="px-5 py-3 text-right">Realisasi K3</th>
-                  <th class="px-5 py-3 text-right">Realisasi Keamanan</th>
-                  <th class="px-5 py-3 text-right">Realisasi Lingkungan</th>
-                  <th class="px-5 py-3 text-right">Total Realisasi</th>
-                  <th class="px-5 py-3 text-right">Selisih (Sisa RAB)</th>
+                  <th class="px-4 py-3">Bulan</th>
+                  <th class="px-4 py-3 text-right">Rencana (RAB)</th>
+                  <th class="px-4 py-3 text-right">Realisasi K3</th>
+                  <th class="px-4 py-3 text-right">Realisasi Keamanan</th>
+                  <th class="px-4 py-3 text-right">Realisasi Lingkungan</th>
+                  <th class="px-4 py-3 text-right">Total Realisasi</th>
+                  <th class="px-4 py-3 text-right">Selisih (Sisa RAB)</th>
+                  <th class="px-4 py-3 text-center">Dokumen Rekap</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <template x-for="m in monthlyPettyMonitoring" :key="m.bulan">
                   <tr class="hover:bg-slate-50/70">
-                    <td class="px-5 py-3 font-bold text-slate-800" x-text="m.namaBulan"></td>
-                    <td class="px-5 py-3 text-right font-medium text-indigo-700" x-text="formatRupiah(m.rencana)"></td>
-                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(m.k3)"></td>
-                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(m.keamanan)"></td>
-                    <td class="px-5 py-3 text-right text-xs" x-text="formatRupiah(m.lingkungan)"></td>
-                    <td class="px-5 py-3 text-right font-bold text-emerald-600" x-text="formatRupiah(m.totalRealisasi)"></td>
-                    <td class="px-5 py-3 text-right font-bold" :class="m.selisih < 0 ? 'text-rose-600' : 'text-slate-700'" x-text="formatRupiah(m.selisih)"></td>
+                    <td class="px-4 py-3 font-bold text-slate-800" x-text="m.namaBulan"></td>
+                    <td class="px-4 py-3 text-right font-medium text-indigo-700" x-text="formatRupiah(m.rencana)"></td>
+                    <td class="px-4 py-3 text-right text-xs" x-text="formatRupiah(m.k3)"></td>
+                    <td class="px-4 py-3 text-right text-xs" x-text="formatRupiah(m.keamanan)"></td>
+                    <td class="px-4 py-3 text-right text-xs" x-text="formatRupiah(m.lingkungan)"></td>
+                    <td class="px-4 py-3 text-right font-bold text-emerald-600" x-text="formatRupiah(m.totalRealisasi)"></td>
+                    <td class="px-4 py-3 text-right font-bold" :class="m.selisih < 0 ? 'text-rose-600' : 'text-slate-700'" x-text="formatRupiah(m.selisih)"></td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                      <button type="button" @click="printRekapPettyMonth(m)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-semibold transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span>Unduh Dokumen</span>
+                      </button>
+                    </td>
                   </tr>
                 </template>
               </tbody>
             </table>
           </div>
+        </div>
+
+        <!-- ==================== FORMAT CETAK PDF RESMI REKAP_PETTY (SESUAI TEMPLATE PDF) ==================== -->
+        <div x-show="printMode === 'rekap_petty'" class="hidden print-only w-full text-black">
+          <!-- BARIS HEADER LOGO PLN (KIRI) & DANANTARA (KANAN) -->
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+            <!-- Kiri: Logo PLN Horizontal + Identitas Unit -->
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <img src="Logo_PLN_horizontal.png"
+                alt="Logo PLN"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                style="height: 40px; width: auto; max-width: 110px; object-fit: contain; display: block;" />
+              <svg viewBox="0 0 315 115" preserveAspectRatio="xMidYMid meet" style="height: 40px; width: auto; max-width: 110px; display: none;" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="112" height="115" fill="#F6EB14"/>
+                <path d="M18 43 Q 37 33, 56 43 T 94 43" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M18 61 Q 37 51, 56 61 T 94 61" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M18 79 Q 37 69, 56 79 T 94 79" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
+                <polygon points="64,13 33,64 55,64 46,104 82,51 59,51" fill="#ED1C24"/>
+                <text x="130" y="88" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="82" letter-spacing="4" fill="#189AD6">PLN</text>
+              </svg>
+
+              <div style="font-size: 8.5pt; line-height: 1.25; font-weight: bold; color: #000;">
+                <div>PT PLN (Persero)</div>
+                <div>PUSDIKLAT</div>
+                <div>UPDL BANJARBARU</div>
+              </div>
+            </div>
+
+            <!-- Kanan: Logo Danantara Indonesia -->
+            <div>
+              <img src="danantara-logo-black-v3.png"
+                alt="Danantara Indonesia"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                style="height: 40px; width: auto; max-width: 165px; object-fit: contain; display: block;" />
+              <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 40px; width: auto; max-width: 165px; display: none;" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 12 H66 C100 12 120 33 120 65 C120 97 100 118 66 118 H14 C39 102 51 85 51 65 C51 45 39 28 14 12 Z" fill="#000000"/>
+                <path d="M21 53 C49 41 77 42 100 53 C85 58 67 60 51 64 L21 53 Z" fill="#E30613"/>
+                <path d="M30 67 C53 61 77 63 98 72 C83 78 66 83 53 90 L30 67 Z" fill="#FFFFFF"/>
+                <text x="136" y="58" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Danantara</text>
+                <text x="136" y="109" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Indonesia</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- JUDUL REKAP PETTY -->
+          <div style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.35; margin-bottom: 14px;">
+            <div>REKAP BIAYA OPERASIONAL KEPERLUAN KANTOR</div>
+            <div x-text="'PERIODE ' + String(selectedRekapMonth.namaBulan || '').toUpperCase() + ' ' + selectedYear"></div>
+          </div>
+
+          <!-- TABEL REKAP BIAYA (NO, URAIAN, GL ACCOUNT, NILAI, PAJAK, TOTAL) -->
+          <table class="rekap-petty-table" style="margin-bottom: 10px;">
+            <thead>
+              <tr>
+                <th style="width: 6%;">NO</th>
+                <th style="width: 34%;">URAIAN</th>
+                <th style="width: 14%;">GL ACCOUNT</th>
+                <th style="width: 16%;">NILAI</th>
+                <th style="width: 14%;">PAJAK</th>
+                <th style="width: 16%;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align: center;">1</td>
+                <td>Pembelian Perlengkapan K3</td>
+                <td style="text-align: center;"></td>
+                <td>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.k3)"></span>
+                  </div>
+                </td>
+                <td></td>
+                <td>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.k3)"></span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align: center;">2</td>
+                <td>Pembelian Perlengkapan Lingkungan</td>
+                <td style="text-align: center;"></td>
+                <td>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.lingkungan)"></span>
+                  </div>
+                </td>
+                <td></td>
+                <td>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.lingkungan)"></span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align: center;">3</td>
+                <td>Pembelian Perlengkapan Keamanan</td>
+                <td style="text-align: center;"></td>
+                <td>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.keamanan)"></span>
+                  </div>
+                </td>
+                <td></td>
+                <td>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.keamanan)"></span>
+                  </div>
+                </td>
+              </tr>
+              <!-- BARIS JUMLAH -->
+              <tr>
+                <td colspan="3" style="text-align: center; font-weight: bold;">JUMLAH</td>
+                <td style="font-weight: bold;">
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.totalRealisasi)"></span>
+                  </div>
+                </td>
+                <td style="font-weight: bold;">
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span>-</span>
+                  </div>
+                </td>
+                <td style="font-weight: bold;">
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Rp</span>
+                    <span x-text="formatNumberAccounting(selectedRekapMonth.totalRealisasi)"></span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- BARIS TERBILANG -->
+          <div style="font-size: 9pt; margin-bottom: 24px;">
+            <span>Terbilang : </span>
+            <span style="font-style: italic; font-weight: bold;" x-text="terbilangRupiah(selectedRekapMonth.totalRealisasi)"></span>
+          </div>
+
+          <!-- PENGESAHAN 2 KOLOM (MENYETUJUI / MANAGER & YANG MEMBUAT / TL K3L DAN KAM) -->
+          <table style="width: 100%; text-align: center; font-size: 9pt; border-collapse: collapse;">
+            <tr>
+              <td style="width: 50%; padding: 2px 8px;"></td>
+              <td style="width: 50%; padding: 2px 8px;" x-text="'Banjarbaru, ' + getTodayPrintDateIndo()"></td>
+            </tr>
+            <tr>
+              <td style="padding: 2px 8px;">
+                <div>Menyetujui,</div>
+                <div style="font-weight: bold;">MANAGER</div>
+              </td>
+              <td style="padding: 2px 8px;">
+                <div>Yang Membuat,</div>
+                <div style="font-weight: bold;">TL K3L dan KAM</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="height: 64px;"></td>
+              <td style="height: 64px;"></td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; text-decoration: underline; padding: 2px 8px;" x-text="rabSigners.managerName"></td>
+              <td style="font-weight: bold; text-decoration: underline; padding: 2px 8px;" x-text="rabSigners.tlName"></td>
+            </tr>
+          </table>
         </div>
       </section>
 
@@ -1273,6 +1459,15 @@
         monTab: 'tahunan',
         showFormPengeluaran: true,
         rabMonthFilter: currentMonth,
+        printMode: 'rab',
+        selectedRekapMonth: {
+          bulan: currentMonth,
+          namaBulan: '',
+          k3: 0,
+          keamanan: 0,
+          lingkungan: 0,
+          totalRealisasi: 0
+        },
         chartBulananInstance: null,
         chartBidangInstance: null,
 
@@ -1384,6 +1579,21 @@
           });
         },
 
+        triggerPrint(mode) {
+          this.printMode = mode;
+          this.$nextTick(() => {
+            window.print();
+          });
+        },
+
+        printRekapPettyMonth(monthObj) {
+          this.selectedRekapMonth = { ...monthObj };
+          this.printMode = 'rekap_petty';
+          this.$nextTick(() => {
+            window.print();
+          });
+        },
+
         formatRupiah(num) {
           const val = Number(num) || 0;
           return new Intl.NumberFormat('id-ID', {
@@ -1399,6 +1609,26 @@
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
           }).format(val);
+        },
+
+        terbilangRupiah(angka) {
+          const bilangan = Math.round(Number(angka) || 0);
+          if (bilangan === 0) return 'Nol Rupiah';
+
+          const satuan = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+          const konversi = n => {
+            if (n < 12) return satuan[n];
+            if (n < 20) return konversi(n - 10) + ' Belas';
+            if (n < 100) return konversi(Math.floor(n / 10)) + ' Puluh' + (n % 10 !== 0 ? ' ' + konversi(n % 10) : '');
+            if (n < 200) return 'Seratus' + (n - 100 !== 0 ? ' ' + konversi(n - 100) : '');
+            if (n < 1000) return konversi(Math.floor(n / 100)) + ' Ratus' + (n % 100 !== 0 ? ' ' + konversi(n % 100) : '');
+            if (n < 2000) return 'Seribu' + (n - 1000 !== 0 ? ' ' + konversi(n - 1000) : '');
+            if (n < 1000000) return konversi(Math.floor(n / 1000)) + ' Ribu' + (n % 1000 !== 0 ? ' ' + konversi(n % 1000) : '');
+            if (n < 1000000000) return konversi(Math.floor(n / 1000000)) + ' Juta' + (n % 1000000 !== 0 ? ' ' + konversi(n % 1000000) : '');
+            if (n < 1000000000000) return konversi(Math.floor(n / 1000000000)) + ' Miliar' + (n % 1000000000 !== 0 ? ' ' + konversi(n % 1000000000) : '');
+            return '';
+          };
+          return konversi(bilangan).trim() + ' Rupiah';
         },
 
         getMonthName(mVal) {
@@ -1865,9 +2095,9 @@
             const realisasiBulan = this.pengeluaranByYear.filter(p =>
               p.Sumber_Anggaran === 'Petty Cash' && String(p.Tanggal).startsWith(prefix)
             );
-            const k3 = realisasiBulan.filter(p => p.Bidang === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
-            const keamanan = realisasiBulan.filter(p => p.Bidang === 'KEAMANAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
-            const lingkungan = realisasiBulan.filter(p => p.Bidang === 'LINGKUNGAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const k3 = realisasiBulan.filter(p => String(p.Bidang).toUpperCase() === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const keamanan = realisasiBulan.filter(p => String(p.Bidang).toUpperCase() === 'KEAMANAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const lingkungan = realisasiBulan.filter(p => String(p.Bidang).toUpperCase() === 'LINGKUNGAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
             const totalRealisasi = k3 + keamanan + lingkungan;
 
             return {
