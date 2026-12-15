@@ -196,7 +196,7 @@
     <main class="flex-1 p-5 md:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
 
       <!-- ==================== 1. DASHBOARD ==================== -->
-      <section x-show="activeMenu === 'dashboard'" x-cloak>
+      <section x-show="activeMenu === 'dashboard'" x-cloak class="no-print">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Dashboard Keuangan Bidang</h2>
@@ -325,7 +325,7 @@
       </section>
 
       <!-- ==================== 2. DATA PENGELUARAN + MODUL SCAN NOTA OCR ==================== -->
-      <section x-show="activeMenu === 'pengeluaran'" x-cloak>
+      <section x-show="activeMenu === 'pengeluaran'" x-cloak class="no-print">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Input & Data Pengeluaran</h2>
@@ -601,7 +601,7 @@
       </section>
 
       <!-- ==================== 3. MONITORING PROSES PENAGIHAN (VIP) ==================== -->
-      <section x-show="activeMenu === 'penagihan'" x-cloak>
+      <section x-show="activeMenu === 'penagihan'" x-cloak class="no-print">
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-slate-900">Monitoring Proses Penagihan (VIP)</h2>
           <p class="text-sm text-slate-500">Pantau status penagihan invoice pekerjaan VIP dari belum ditagih hingga pelunasan.</p>
@@ -846,8 +846,8 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI RAB -->
-        <div x-show="printMode === 'rab'" class="hidden print-only w-full text-black">
+        <!-- FORMAT CETAK PDF RESMI RAB (HANYA MUNCUL SAAT printMode === 'rab') -->
+        <div :class="printMode === 'rab' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
           <table class="rab-header-table" style="margin-bottom: 10px;">
             <tr>
               <td style="width: 41%; padding: 5px 8px; vertical-align: middle;">
@@ -1129,8 +1129,8 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI M.SKKO (TANPA KOLOM DETAIL, DENGAN KOTAK KOSONG KETERANGAN UNTUK DIISI MANUAL) -->
-        <div x-show="printMode === 'mskko'" class="hidden print-only w-full text-black">
+        <!-- FORMAT CETAK PDF RESMI M.SKKO (HANYA MUNCUL SAAT printMode === 'mskko') -->
+        <div :class="printMode === 'mskko' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
           <div style="text-align: center; font-weight: bold; font-size: 10pt; line-height: 1.3; margin-bottom: 8px;">
             <div x-text="'MONITORING PENGELOLAAN ANGGARAN OPERASI TAHUN ' + selectedYear"></div>
             <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
@@ -1161,7 +1161,6 @@
                   <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.terserap)"></td>
                   <td style="text-align: right; white-space: nowrap;" x-text="row.pagu > 0 ? row.persen.toFixed(2) + '%' : '#DIV/0!'"></td>
                   <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.sisa)"></td>
-                  <!-- Kolom Keterangan Kosong untuk Diisi Manual -->
                   <td></td>
                 </tr>
               </template>
@@ -1204,14 +1203,13 @@
             </tr>
           </table>
 
-          <!-- Kotak Kosong Keterangan Manual di Bawah Tanda Tangan -->
           <div style="margin-top: 10px; font-size: 7.5pt;">
             <div style="font-weight: bold; margin-bottom: 3px;">Keterangan :</div>
             <div style="border: 1px solid #000; width: 100%; height: 52px;"></div>
           </div>
         </div>
 
-        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN (TOMBOL UNDUH PER BARIS BULAN) -->
+        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN -->
         <div x-show="monTab === 'petty'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -1257,8 +1255,8 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY BULANAN (TERPISAH DARI M.SKKO) -->
-        <div x-show="printMode === 'rekap_petty'" class="hidden print-only w-full text-black">
+        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY BULANAN (HANYA MUNCUL SAAT printMode === 'rekap_petty') -->
+        <div :class="printMode === 'rekap_petty' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
             <div style="flex-shrink: 0;">
               <img src="danantara-logo-black-v3.png"
@@ -1423,7 +1421,7 @@
       </section>
 
       <!-- ==================== 6. MASTER ANGGARAN (SKKO / M.SKKO) ==================== -->
-      <section x-show="activeMenu === 'master_skko'" x-cloak>
+      <section x-show="activeMenu === 'master_skko'" x-cloak class="no-print">
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-slate-900">Master Anggaran Tahunan (SKKO)</h2>
           <p class="text-sm text-slate-500">Kelola pagu & nomenklatur SKKO (Bidang, PRK, Uraian Kegiatan, Detail & Pagu Penetapan) per tahun anggaran.</p>
@@ -1518,7 +1516,7 @@
       </section>
 
       <!-- ==================== 7. MASTER JENIS ANGGARAN & SATUAN ==================== -->
-      <section x-show="activeMenu === 'master_jenis'" x-cloak>
+      <section x-show="activeMenu === 'master_jenis'" x-cloak class="no-print">
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-slate-900">Master Jenis Anggaran & Satuan</h2>
           <p class="text-sm text-slate-500">Referensi detail kategori anggaran tahunan dan satuan barang/jasa (Lot, Pcs, Kali, Unit, dll).</p>
@@ -1605,7 +1603,7 @@
         monTab: 'tahunan',
         showFormPengeluaran: true,
         rabMonthFilter: currentMonth,
-        printMode: 'rab',
+        printMode: '',
         selectedRekapMonth: {
           bulan: currentMonth,
           namaBulan: '',
@@ -1720,6 +1718,7 @@
 
         switchMenu(id) {
           this.activeMenu = id;
+          this.printMode = '';
           this.$nextTick(() => {
             lucide.createIcons();
             if (id === 'dashboard') this.renderCharts();
@@ -1729,7 +1728,9 @@
         triggerPrint(mode) {
           this.printMode = mode;
           this.$nextTick(() => {
-            window.print();
+            setTimeout(() => {
+              window.print();
+            }, 60);
           });
         },
 
@@ -1737,7 +1738,9 @@
           this.selectedRekapMonth = { ...monthObj };
           this.printMode = 'rekap_petty';
           this.$nextTick(() => {
-            window.print();
+            setTimeout(() => {
+              window.print();
+            }, 60);
           });
         },
 
