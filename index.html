@@ -16,7 +16,7 @@
   <style>
     [x-cloak] { display: none !important; }
     @media print {
-      @page { size: A4 portrait; margin: 10mm 12mm; }
+      @page { size: A4 portrait; margin: 9mm 10mm; }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
       html, body {
@@ -69,6 +69,23 @@
       .rekap-petty-table th {
         font-weight: bold !important;
         text-align: center !important;
+      }
+      .mskko-print-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 6.5pt !important;
+      }
+      .mskko-print-table th,
+      .mskko-print-table td {
+        border: 1px solid #000 !important;
+        padding: 2.5px 4px !important;
+        color: #000 !important;
+        vertical-align: middle !important;
+      }
+      .mskko-print-table th {
+        font-weight: bold !important;
+        text-align: center !important;
+        background-color: #f8fafc !important;
       }
     }
   </style>
@@ -266,8 +283,8 @@
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th class="px-6 py-3">Kode SKKO</th>
-                  <th class="px-6 py-3">Nomenklatur / Kategori</th>
+                  <th class="px-6 py-3">Bidang & Kode</th>
+                  <th class="px-6 py-3">Uraian Kegiatan / Detail</th>
                   <th class="px-6 py-3 text-right">Pagu Tahunan</th>
                   <th class="px-6 py-3 text-right">Terserap</th>
                   <th class="px-6 py-3 text-right">Sisa Anggaran</th>
@@ -277,20 +294,23 @@
               <tbody class="divide-y divide-slate-100">
                 <template x-for="row in skkoSummary" :key="row.ID_SKKO">
                   <tr class="hover:bg-slate-50/70">
-                    <td class="px-6 py-3 font-mono text-xs font-bold text-indigo-700" x-text="row.Kode_SKKO"></td>
+                    <td class="px-6 py-3">
+                      <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-bold text-slate-700" x-text="row.bidangDisplay"></span>
+                      <div class="font-mono text-xs font-bold text-indigo-700 mt-1" x-text="row.Kode_SKKO"></div>
+                    </td>
                     <td class="px-6 py-3">
                       <div class="font-medium text-slate-800" x-text="row.Nomenklatur"></div>
                       <div class="text-xs text-slate-400" x-text="row.Kategori_Anggaran"></div>
                     </td>
-                    <td class="px-6 py-3 text-right font-medium" x-text="formatRupiah(row.Pagu_Anggaran)"></td>
+                    <td class="px-6 py-3 text-right font-medium" x-text="formatRupiah(row.pagu)"></td>
                     <td class="px-6 py-3 text-right font-semibold text-emerald-600" x-text="formatRupiah(row.terserap)"></td>
                     <td class="px-6 py-3 text-right font-semibold" :class="row.sisa < 0 ? 'text-rose-600' : 'text-slate-700'" x-text="formatRupiah(row.sisa)"></td>
                     <td class="px-6 py-3">
                       <div class="flex items-center gap-2">
                         <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div class="h-full rounded-full" :class="row.persen > 90 ? 'bg-rose-500' : 'bg-indigo-600'" :style="'width:' + Math.min(row.persen, 100) + '%'"></div>
+                          <div class="h-full rounded-full" :class="row.persen > 100 ? 'bg-rose-500' : 'bg-indigo-600'" :style="'width:' + Math.min(row.persen, 100) + '%'"></div>
                         </div>
-                        <span class="text-xs font-mono font-semibold text-slate-600" x-text="row.persen.toFixed(0) + '%'"></span>
+                        <span class="text-xs font-mono font-semibold text-slate-600" x-text="row.pagu > 0 ? row.persen.toFixed(1) + '%' : '0.0%'"></span>
                       </div>
                     </td>
                   </tr>
@@ -678,7 +698,7 @@
           </div>
         </div>
 
-        <!-- Form Input RAB Bulanan (Disembunyikan saat Print) -->
+        <!-- Form Input RAB Bulanan -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 no-print">
           <h3 class="font-bold text-slate-800 text-sm mb-3">Tambah Item Perencanaan Petty Cash</h3>
           <form @submit.prevent="submitRAB" class="grid grid-cols-1 md:grid-cols-6 gap-3">
@@ -741,21 +761,21 @@
           </form>
         </div>
 
-        <!-- Pengaturan Nama Pejabat Penandatangan (Layar Only) -->
+        <!-- Pengaturan Nama Pejabat Penandatangan -->
         <div class="bg-slate-100/80 p-3.5 rounded-xl border border-slate-200 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
           <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (Manager - Disetujui Oleh)</label>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (Manager)</label>
             <input type="text" x-model="rabSigners.managerName" @input="rabSigners.managerName = rabSigners.managerName.toUpperCase()"
               class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase" />
           </div>
           <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (TL K3L dan Keamanan - Disiapkan Oleh)</label>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pejabat (TL K3L dan Keamanan)</label>
             <input type="text" x-model="rabSigners.tlName" @input="rabSigners.tlName = rabSigners.tlName.toUpperCase()"
               class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase" />
           </div>
         </div>
 
-        <!-- ==================== TAMPILAN LAYAR (INTERAKTIF) ==================== -->
+        <!-- TAMPILAN LAYAR RAB -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -826,9 +846,8 @@
           </div>
         </div>
 
-        <!-- ==================== FORMAT CETAK PDF RESMI RAB ==================== -->
+        <!-- FORMAT CETAK PDF RESMI RAB -->
         <div x-show="printMode === 'rab'" class="hidden print-only w-full text-black">
-          <!-- HEADER 1: TABEL 3 KOLOM -->
           <table class="rab-header-table" style="margin-bottom: 10px;">
             <tr>
               <td style="width: 41%; padding: 5px 8px; vertical-align: middle;">
@@ -896,7 +915,6 @@
             </tr>
           </table>
 
-          <!-- HEADER 2 -->
           <div style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.35; margin-bottom: 10px;">
             <div>RENCANA ANGGARAN BIAYA</div>
             <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
@@ -1021,57 +1039,184 @@
         </div>
       </section>
 
-      <!-- ==================== 5. MONITORING ANGGARAN (TAHUNAN & PETTY CASH + CETAK REKAP_PETTY) ==================== -->
+      <!-- ==================== 5. MONITORING ANGGARAN (TAHUNAN M.SKKO & PETTY CASH BULANAN) ==================== -->
       <section x-show="activeMenu === 'monitoring'" x-cloak>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Monitoring Anggaran</h2>
             <p class="text-sm text-slate-500">Perbandingan pagu vs realisasi untuk Anggaran Tahunan (M.SKKO) dan Petty Cash Bulanan.</p>
           </div>
-          <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
-            <button @click="monTab = 'tahunan'" :class="monTab === 'tahunan' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
-              class="px-4 py-1.5 rounded-lg text-xs font-bold transition">1. Anggaran Tahunan (M.SKKO)</button>
-            <button @click="monTab = 'petty'" :class="monTab === 'petty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
-              class="px-4 py-1.5 rounded-lg text-xs font-bold transition">2. Petty Cash Bulanan</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+              <button @click="monTab = 'tahunan'" :class="monTab === 'tahunan' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+                class="px-4 py-1.5 rounded-lg text-xs font-bold transition">1. Anggaran Tahunan (M.SKKO)</button>
+              <button @click="monTab = 'petty'" :class="monTab === 'petty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+                class="px-4 py-1.5 rounded-lg text-xs font-bold transition">2. Petty Cash Bulanan</button>
+            </div>
+            <button x-show="monTab === 'tahunan'" @click="triggerPrint('mskko')"
+              class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm">
+              <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF M.SKKO
+            </button>
           </div>
         </div>
 
-        <!-- TAB 1: MONITORING ANGGARAN TAHUNAN (M.SKKO) -->
+        <!-- TAB 1: MONITORING ANGGARAN TAHUNAN (M.SKKO - TAMPILAN LAYAR SESUAI DOKUMEN M.SKKO.PDF) -->
         <div x-show="monTab === 'tahunan'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
-          <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-            <h3 class="font-bold text-slate-800 text-sm" x-text="'Monitoring Realisasi SKKO Tahunan — Tahun ' + selectedYear"></h3>
+          <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm" x-text="'MONITORING PENGELOLAAN ANGGARAN OPERASI TAHUN ' + selectedYear"></h3>
+              <p class="text-xs text-slate-400">PT PLN (PERSERO) UPDL BANJARBARU — Rincian Pagu Penetapan, Realisasi Terbayar & Sisa Anggaran</p>
+            </div>
+            <select x-model="mskkoBidangFilter" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white">
+              <option value="ALL">Semua Bidang</option>
+              <option value="K3">K3</option>
+              <option value="KEAMANAN">KEAMANAN</option>
+              <option value="LINGKUNGAN">LINGKUNGAN</option>
+            </select>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 uppercase text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th class="px-5 py-3">Kode SKKO</th>
-                  <th class="px-5 py-3">Nomenklatur</th>
-                  <th class="px-5 py-3 text-right">Pagu SKKO</th>
-                  <th class="px-5 py-3 text-right">Realisasi VIP</th>
-                  <th class="px-5 py-3 text-right">Realisasi Petty Cash</th>
-                  <th class="px-5 py-3 text-right">Total Terserap</th>
-                  <th class="px-5 py-3 text-right">Sisa Anggaran</th>
+                  <th class="px-3 py-3">Bidang</th>
+                  <th class="px-3 py-3 text-center">No</th>
+                  <th class="px-3 py-3">PRK</th>
+                  <th class="px-3 py-3">Uraian Kegiatan</th>
+                  <th class="px-3 py-3">Detail</th>
+                  <th class="px-3 py-3 text-right">Nilai Pagu Penetapan (Rp)</th>
+                  <th class="px-3 py-3 text-right">Realisasi Terbayar (Rp)</th>
+                  <th class="px-3 py-3 text-right">Penyerapan Anggaran</th>
+                  <th class="px-3 py-3 text-right">Sisa Anggaran (Rp)</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="row in skkoSummary" :key="row.ID_SKKO">
+                <template x-for="(row, idx) in filteredSkkoSummary" :key="row.ID_SKKO">
                   <tr class="hover:bg-slate-50/70">
-                    <td class="px-5 py-3 font-mono text-xs font-bold text-indigo-700" x-text="row.Kode_SKKO"></td>
-                    <td class="px-5 py-3 font-medium text-slate-800" x-text="row.Nomenklatur"></td>
-                    <td class="px-5 py-3 text-right font-medium" x-text="formatRupiah(row.Pagu_Anggaran)"></td>
-                    <td class="px-5 py-3 text-right text-purple-700" x-text="formatRupiah(row.serapVip)"></td>
-                    <td class="px-5 py-3 text-right text-teal-700" x-text="formatRupiah(row.serapPetty)"></td>
-                    <td class="px-5 py-3 text-right font-bold text-emerald-600" x-text="formatRupiah(row.terserap)"></td>
-                    <td class="px-5 py-3 text-right font-bold" :class="row.sisa < 0 ? 'text-rose-600' : 'text-slate-900'" x-text="formatRupiah(row.sisa)"></td>
+                    <td class="px-3 py-2.5 font-bold text-slate-700 whitespace-nowrap" x-text="row.bidangDisplay"></td>
+                    <td class="px-3 py-2.5 text-center text-slate-500" x-text="idx + 1"></td>
+                    <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap" x-text="row.prkDisplay"></td>
+                    <td class="px-3 py-2.5 font-medium text-slate-800" x-text="row.Nomenklatur"></td>
+                    <td class="px-3 py-2.5 text-slate-600" x-text="row.Kategori_Anggaran"></td>
+                    <td class="px-3 py-2.5 text-right font-medium whitespace-nowrap" x-text="formatIntegerID(row.pagu)"></td>
+                    <td class="px-3 py-2.5 text-right font-semibold text-emerald-600 whitespace-nowrap" x-text="formatIntegerID(row.terserap)"></td>
+                    <td class="px-3 py-2.5 text-right font-mono font-semibold whitespace-nowrap"
+                      :class="row.persen > 100 ? 'text-rose-600' : 'text-slate-700'"
+                      x-text="row.pagu > 0 ? row.persen.toFixed(2) + '%' : '#DIV/0!'"></td>
+                    <td class="px-3 py-2.5 text-right font-bold whitespace-nowrap"
+                      :class="row.sisa < 0 ? 'text-rose-600' : 'text-slate-900'"
+                      x-text="formatIntegerID(row.sisa)"></td>
                   </tr>
                 </template>
+                <tr x-show="filteredSkkoSummary.length === 0">
+                  <td colspan="9" class="px-6 py-8 text-center text-slate-400">Belum ada data Master Anggaran (SKKO) untuk tahun ini.</td>
+                </tr>
               </tbody>
+              <tfoot class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+                <tr>
+                  <td colspan="5" class="px-3 py-3 text-center uppercase">TOTAL</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap" x-text="formatIntegerID(mskkoTotals.totalPagu)"></td>
+                  <td class="px-3 py-3 text-right text-emerald-700 whitespace-nowrap" x-text="formatIntegerID(mskkoTotals.totalRealisasi)"></td>
+                  <td class="px-3 py-3 text-right font-mono whitespace-nowrap"
+                    :class="mskkoTotals.persen > 100 ? 'text-rose-600' : 'text-slate-900'"
+                    x-text="mskkoTotals.totalPagu > 0 ? mskkoTotals.persen.toFixed(2) + '%' : '0.00%'"></td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap"
+                    :class="mskkoTotals.totalSisa < 0 ? 'text-rose-600' : 'text-slate-900'"
+                    x-text="formatIntegerID(mskkoTotals.totalSisa)"></td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
 
-        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN + TOMBOL UNDUH DOKUMEN REKAP_PETTY -->
+        <!-- FORMAT CETAK PDF RESMI M.SKKO (DENGAN KOTAK KOSONG KETERANGAN UNTUK DIISI MANUAL) -->
+        <div x-show="printMode === 'mskko'" class="hidden print-only w-full text-black">
+          <!-- Judul Dokumen M.SKKO -->
+          <div style="text-align: center; font-weight: bold; font-size: 10pt; line-height: 1.3; margin-bottom: 8px;">
+            <div x-text="'MONITORING PENGELOLAAN ANGGARAN OPERASI TAHUN ' + selectedYear"></div>
+            <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
+          </div>
+
+          <!-- Tabel Monitoring M.SKKO -->
+          <table class="mskko-print-table" style="margin-bottom: 12px;">
+            <thead>
+              <tr>
+                <th style="width: 8%;">BIDANG</th>
+                <th style="width: 3.5%;">No</th>
+                <th style="width: 14%;">PRK</th>
+                <th style="width: 21%;">URAIAN KEGIATAN</th>
+                <th style="width: 16.5%;">DETAIL</th>
+                <th style="width: 9.5%;">NILAI PAGU<br/>PENETAPAN<br/>(Rp)</th>
+                <th style="width: 9.5%;">REALISASI<br/>TERBAYAR (Rp)</th>
+                <th style="width: 6.5%;">Penyerapan<br/>Anggaran</th>
+                <th style="width: 8.5%;">SISA<br/>ANGGARAN<br/>(Rp)</th>
+                <th style="width: 3%;">KETERANGAN</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="(row, idx) in filteredSkkoSummary" :key="'print-mskko-' + row.ID_SKKO">
+                <tr>
+                  <td style="font-weight: bold;" x-text="row.bidangDisplay"></td>
+                  <td style="text-align: center;" x-text="idx + 1"></td>
+                  <td x-text="row.prkDisplay"></td>
+                  <td x-text="row.Nomenklatur"></td>
+                  <td x-text="row.Kategori_Anggaran"></td>
+                  <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.pagu)"></td>
+                  <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.terserap)"></td>
+                  <td style="text-align: right; white-space: nowrap;" x-text="row.pagu > 0 ? row.persen.toFixed(2) + '%' : '#DIV/0!'"></td>
+                  <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.sisa)"></td>
+                  <!-- Kolom Keterangan Kosong untuk Diisi Manual -->
+                  <td></td>
+                </tr>
+              </template>
+              <tr x-show="filteredSkkoSummary.length === 0">
+                <td colspan="10" style="text-align: center; padding: 10px;">Belum ada data Master Anggaran (SKKO) untuk tahun ini.</td>
+              </tr>
+              <!-- Baris TOTAL -->
+              <tr style="font-weight: bold; background-color: #f8fafc;">
+                <td colspan="5" style="text-align: center;">TOTAL</td>
+                <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(mskkoTotals.totalPagu)"></td>
+                <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(mskkoTotals.totalRealisasi)"></td>
+                <td style="text-align: right; white-space: nowrap;" x-text="mskkoTotals.totalPagu > 0 ? mskkoTotals.persen.toFixed(2) + '%' : '0.00%'"></td>
+                <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(mskkoTotals.totalSisa)"></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Blok Pengesahan 2 Kolom (Diketahui Oleh MANAGER & Dibuat Oleh TL K3L dan KAM) -->
+          <table style="width: 100%; text-align: center; font-size: 7.5pt; margin-top: 10px; border-collapse: collapse;">
+            <tr>
+              <td style="width: 50%; padding: 1px 8px;"></td>
+              <td style="width: 50%; padding: 1px 8px;" x-text="'Banjarbaru, ' + getTodayPrintDateIndo()"></td>
+            </tr>
+            <tr>
+              <td style="padding: 1px 8px;">
+                <div>Diketahui Oleh,</div>
+                <div style="font-weight: bold;">MANAGER</div>
+              </td>
+              <td style="padding: 1px 8px;">
+                <div>Dibuat Oleh,</div>
+                <div style="font-weight: bold;">TL K3L dan KAM</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="height: 44px;"></td>
+              <td style="height: 44px;"></td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; text-decoration: underline; padding: 1px 8px;" x-text="rabSigners.managerName"></td>
+              <td style="font-weight: bold; text-decoration: underline; padding: 1px 8px;" x-text="rabSigners.tlName"></td>
+            </tr>
+          </table>
+
+          <!-- Kotak Kosong Keterangan Manual di Bawah Tanda Tangan -->
+          <div style="margin-top: 10px; font-size: 7.5pt;">
+            <div style="font-weight: bold; margin-bottom: 3px;">Keterangan :</div>
+            <div style="border: 1px solid #000; width: 100%; height: 52px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN -->
         <div x-show="monTab === 'petty'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -1117,11 +1262,9 @@
           </div>
         </div>
 
-        <!-- ==================== FORMAT CETAK PDF RESMI REKAP_PETTY (DANANTARA KIRI, PLN KANAN) ==================== -->
+        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY -->
         <div x-show="printMode === 'rekap_petty'" class="hidden print-only w-full text-black">
-          <!-- BARIS HEADER LOGO DANANTARA (SEBELAH KIRI) & PLN (SEBELAH KANAN) -->
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-            <!-- Sebelah Kiri: Logo Danantara Indonesia (height 22px) -->
             <div style="flex-shrink: 0;">
               <img src="danantara-logo-black-v3.png"
                 alt="Danantara Indonesia"
@@ -1136,7 +1279,6 @@
               </svg>
             </div>
 
-            <!-- Sebelah Kanan: Logo PLN Horizontal (height 22px) + Teks 2 Baris Sejajar Tinggi Logo -->
             <div style="display: flex; align-items: center; gap: 7px;">
               <img src="Logo_PLN_horizontal.png"
                 alt="Logo PLN"
@@ -1158,13 +1300,11 @@
             </div>
           </div>
 
-          <!-- JUDUL REKAP PETTY -->
           <div style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.35; margin-bottom: 14px;">
             <div>REKAP BIAYA OPERASIONAL KEPERLUAN KANTOR</div>
             <div x-text="'PERIODE ' + String(selectedRekapMonth.namaBulan || '').toUpperCase() + ' ' + selectedYear"></div>
           </div>
 
-          <!-- TABEL REKAP BIAYA (NO, URAIAN, GL ACCOUNT, NILAI, PAJAK, TOTAL) -->
           <table class="rekap-petty-table" style="margin-bottom: 10px;">
             <thead>
               <tr>
@@ -1231,7 +1371,6 @@
                   </div>
                 </td>
               </tr>
-              <!-- BARIS JUMLAH -->
               <tr>
                 <td colspan="3" style="text-align: center; font-weight: bold;">JUMLAH</td>
                 <td style="font-weight: bold;">
@@ -1256,13 +1395,11 @@
             </tbody>
           </table>
 
-          <!-- BARIS TERBILANG -->
           <div style="font-size: 9pt; margin-bottom: 24px;">
             <span>Terbilang : </span>
             <span style="font-style: italic; font-weight: bold;" x-text="terbilangRupiah(selectedRekapMonth.totalRealisasi)"></span>
           </div>
 
-          <!-- PENGESAHAN 2 KOLOM -->
           <table style="width: 100%; text-align: center; font-size: 9pt; border-collapse: collapse;">
             <tr>
               <td style="width: 50%; padding: 2px 8px;"></td>
@@ -1290,11 +1427,11 @@
         </div>
       </section>
 
-      <!-- ==================== 6. MASTER ANGGARAN (SKKO) ==================== -->
+      <!-- ==================== 6. MASTER ANGGARAN (SKKO / M.SKKO) ==================== -->
       <section x-show="activeMenu === 'master_skko'" x-cloak>
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-slate-900">Master Anggaran Tahunan (SKKO)</h2>
-          <p class="text-sm text-slate-500">Kelola pagu & nomenklatur SKKO dari Kantor Induk per tahun anggaran (dinamis mengikuti perubahan tahunan).</p>
+          <p class="text-sm text-slate-500">Kelola pagu & nomenklatur SKKO (Bidang, PRK, Uraian Kegiatan, Detail & Pagu Penetapan) per tahun anggaran.</p>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-6">
@@ -1305,19 +1442,32 @@
               <input type="number" x-model.number="formSkko.tahun" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang *</label>
+              <select x-model="formSkko.bidangTerkait" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="K3">K3</option>
+                <option value="KEAMANAN">KEAMANAN</option>
+                <option value="LINGKUNGAN">LINGKUNGAN</option>
+              </select>
+            </div>
+            <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Kode SKKO *</label>
               <input type="text" x-model="formSkko.kodeSkko" @input="formSkko.kodeSkko = formSkko.kodeSkko.toUpperCase()" required
                 placeholder="521.01.01" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase font-mono" />
             </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Nomenklatur Anggaran *</label>
-              <input type="text" x-model="formSkko.nomenklatur" @input="formSkko.nomenklatur = formSkko.nomenklatur.toUpperCase()" required
-                placeholder="BIAYA OPERASIONAL K3 & LINGKUNGAN" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+            <div class="md:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">PRK *</label>
+              <input type="text" x-model="formSkko.prk" required
+                placeholder="8219-UPDL Banjarbaru - PUSDIKLAT" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori *</label>
-              <input type="text" list="list-kategori" x-model="formSkko.kategoriAnggaran" @input="formSkko.kategoriAnggaran = formSkko.kategoriAnggaran.toUpperCase()" required
-                placeholder="OPERASIONAL K3" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+            <div class="md:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Kegiatan / Nomenklatur *</label>
+              <input type="text" x-model="formSkko.nomenklatur" required
+                placeholder="Pemeliharaan Peralatan Fire Protection" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Detail / Kategori *</label>
+              <input type="text" list="list-kategori" x-model="formSkko.kategoriAnggaran" required
+                placeholder="01. K3: Pemeliharaan Sarana K3" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <datalist id="list-kategori">
                 <template x-for="k in kategoriOptions" :key="k">
                   <option :value="k"></option>
@@ -1325,7 +1475,7 @@
               </datalist>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Pagu Anggaran (Rp) *</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nilai Pagu Penetapan (Rp) *</label>
               <input type="number" min="0" x-model.number="formSkko.paguAnggaran" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <div class="md:col-span-6 flex justify-end gap-2">
@@ -1342,23 +1492,25 @@
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th class="px-5 py-3">Tahun</th>
-                  <th class="px-5 py-3">Kode SKKO</th>
-                  <th class="px-5 py-3">Nomenklatur</th>
-                  <th class="px-5 py-3">Kategori</th>
-                  <th class="px-5 py-3 text-right">Pagu Anggaran</th>
-                  <th class="px-5 py-3 text-center">Aksi</th>
+                  <th class="px-4 py-3">Bidang</th>
+                  <th class="px-4 py-3">Kode SKKO</th>
+                  <th class="px-4 py-3">PRK</th>
+                  <th class="px-4 py-3">Uraian Kegiatan</th>
+                  <th class="px-4 py-3">Detail</th>
+                  <th class="px-4 py-3 text-right">Pagu Penetapan</th>
+                  <th class="px-4 py-3 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <template x-for="sk in skkoByYear" :key="sk.ID_SKKO">
                   <tr class="hover:bg-slate-50/70">
-                    <td class="px-5 py-3 font-mono text-xs" x-text="sk.Tahun"></td>
-                    <td class="px-5 py-3 font-mono text-xs font-bold text-indigo-700" x-text="sk.Kode_SKKO"></td>
-                    <td class="px-5 py-3 font-medium text-slate-800" x-text="sk.Nomenklatur"></td>
-                    <td class="px-5 py-3"><span class="px-2.5 py-0.5 bg-slate-100 rounded-full text-xs font-medium" x-text="sk.Kategori_Anggaran"></span></td>
-                    <td class="px-5 py-3 text-right font-bold text-slate-900" x-text="formatRupiah(sk.Pagu_Anggaran)"></td>
-                    <td class="px-5 py-3 text-center space-x-1">
+                    <td class="px-4 py-3 font-bold text-xs" x-text="sk.Bidang_Terkait || '-'"></td>
+                    <td class="px-4 py-3 font-mono text-xs font-bold text-indigo-700" x-text="sk.Kode_SKKO"></td>
+                    <td class="px-4 py-3 text-xs text-slate-500" x-text="sk.PRK || '8219-UPDL Banjarbaru - PUSDIKLAT'"></td>
+                    <td class="px-4 py-3 font-medium text-slate-800" x-text="sk.Nomenklatur"></td>
+                    <td class="px-4 py-3 text-xs text-slate-600" x-text="sk.Kategori_Anggaran"></td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900" x-text="formatRupiah(sk.Pagu_Anggaran)"></td>
+                    <td class="px-4 py-3 text-center space-x-1 whitespace-nowrap">
                       <button @click="editSKKO(sk)" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
                       <button @click="deleteItem('deleteSKKO', sk.ID_SKKO)" class="text-rose-600 hover:underline text-xs font-semibold">Hapus</button>
                     </td>
@@ -1374,7 +1526,7 @@
       <section x-show="activeMenu === 'master_jenis'" x-cloak>
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-slate-900">Master Jenis Anggaran & Satuan</h2>
-          <p class="text-sm text-slate-500">Referensi kategori anggaran tahunan dan satuan barang/jasa (Lot, Pcs, Unit, dll).</p>
+          <p class="text-sm text-slate-500">Referensi detail kategori anggaran tahunan dan satuan barang/jasa (Lot, Pcs, Kali, Unit, dll).</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1384,15 +1536,15 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Tipe Master *</label>
                 <select x-model="formMaster.tipe" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
-                  <option value="KATEGORI">KATEGORI ANGGARAN</option>
+                  <option value="KATEGORI">DETAIL / KATEGORI ANGGARAN</option>
                   <option value="SATUAN">SATUAN BARANG / JASA</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kategori / Satuan *</label>
-                <input type="text" x-model="formMaster.nilai" @input="formMaster.nilai = formMaster.nilai.toUpperCase()" required
-                  placeholder="CONTOH: LOT / AUDIT SMP"
-                  class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Detail / Satuan *</label>
+                <input type="text" x-model="formMaster.nilai" required
+                  placeholder="CONTOH: 01. K3: Pemeliharaan Sarana K3"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
@@ -1410,7 +1562,7 @@
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
                   <th class="px-5 py-3">Tipe</th>
-                  <th class="px-5 py-3">Nilai (Kategori / Satuan)</th>
+                  <th class="px-5 py-3">Nilai (Detail / Satuan)</th>
                   <th class="px-5 py-3">Keterangan</th>
                   <th class="px-5 py-3 text-center">Aksi</th>
                 </tr>
@@ -1441,7 +1593,6 @@
   </div>
 
   <script>
-    // URL Web App Google Apps Script Anda
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbxrrf-5WZDL38Z6KEGDL2I0udUW28RA4SwaYuaCSNTzsTtUdZEf7eHi-DMIFBaHJ7Sluw/exec';
 
     function kasApp() {
@@ -1455,6 +1606,7 @@
         loadingText: 'Memuat data...',
         selectedYear: currentYear,
         dashBidangFilter: 'ALL',
+        mskkoBidangFilter: 'ALL',
         monTab: 'tahunan',
         showFormPengeluaran: true,
         rabMonthFilter: currentMonth,
@@ -1541,8 +1693,9 @@
           kodeSkko: '',
           nomenklatur: '',
           kategoriAnggaran: '',
-          bidangTerkait: 'SEMUA BIDANG',
-          paguAnggaran: 0
+          bidangTerkait: 'K3',
+          paguAnggaran: 0,
+          prk: '8219-UPDL Banjarbaru - PUSDIKLAT'
         },
 
         formRab: {
@@ -1602,6 +1755,16 @@
           }).format(val);
         },
 
+        formatIntegerID(num) {
+          const val = Math.round(Number(num) || 0);
+          return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(val);
+        },
+
+        formatIntegerUS(num) {
+          const val = Math.round(Number(num) || 0);
+          return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(val);
+        },
+
         formatNumberAccounting(num) {
           const val = Number(num) || 0;
           return new Intl.NumberFormat('en-US', {
@@ -1644,7 +1807,7 @@
           }).format(new Date());
         },
 
-        /* ==================== LIVE KAMERA NOTA (WEBRTC / GETUSERMEDIA) ==================== */
+        /* ==================== LIVE KAMERA NOTA ==================== */
         async openCameraModal() {
           this.cameraModal.open = true;
           this.cameraModal.error = '';
@@ -1727,7 +1890,7 @@
           await this.processBase64WithOCR(base64Image);
         },
 
-        /* ==================== MODUL SCAN NOTA / KWITANSI (OCR + KOMPRESI) ==================== */
+        /* ==================== MODUL SCAN NOTA / KWITANSI (OCR) ==================== */
         async handleNotaUpload(event) {
           const file = event.target.files[0];
           if (!file) return;
@@ -2038,8 +2201,33 @@
             const pagu = Number(sk.Pagu_Anggaran) || 0;
             const sisa = pagu - terserap;
             const persen = pagu > 0 ? (terserap / pagu) * 100 : 0;
-            return { ...sk, serapVip, serapPetty, terserap, sisa, persen };
+
+            let bidangDisplay = String(sk.Bidang_Terkait || '').trim().toUpperCase();
+            if (!bidangDisplay || bidangDisplay === 'SEMUA BIDANG') {
+              const kat = String(sk.Kategori_Anggaran || '').toUpperCase();
+              if (kat.includes('KAM') || kat.includes('KEAMANAN')) bidangDisplay = 'KEAMANAN';
+              else if (kat.includes('LING')) bidangDisplay = 'LINGKUNGAN';
+              else bidangDisplay = 'K3';
+            }
+
+            const prkDisplay = String(sk.PRK || '').trim() || '8219-UPDL Banjarbaru - PUSDIKLAT';
+
+            return { ...sk, serapVip, serapPetty, terserap, pagu, sisa, persen, bidangDisplay, prkDisplay };
           });
+        },
+
+        get filteredSkkoSummary() {
+          if (this.mskkoBidangFilter === 'ALL') return this.skkoSummary;
+          return this.skkoSummary.filter(s => s.bidangDisplay === this.mskkoBidangFilter);
+        },
+
+        get mskkoTotals() {
+          const rows = this.filteredSkkoSummary;
+          const totalPagu = rows.reduce((s, r) => s + r.pagu, 0);
+          const totalRealisasi = rows.reduce((s, r) => s + r.terserap, 0);
+          const totalSisa = totalPagu - totalRealisasi;
+          const persen = totalPagu > 0 ? (totalRealisasi / totalPagu) * 100 : 0;
+          return { totalPagu, totalRealisasi, totalSisa, persen };
         },
 
         get filteredPengeluaran() {
@@ -2146,8 +2334,9 @@
             kodeSkko: sk.Kode_SKKO,
             nomenklatur: sk.Nomenklatur,
             kategoriAnggaran: sk.Kategori_Anggaran,
-            bidangTerkait: sk.Bidang_Terkait || 'SEMUA BIDANG',
-            paguAnggaran: sk.Pagu_Anggaran
+            bidangTerkait: sk.Bidang_Terkait || 'K3',
+            paguAnggaran: sk.Pagu_Anggaran,
+            prk: sk.PRK || '8219-UPDL Banjarbaru - PUSDIKLAT'
           };
           window.scrollTo({ top: 0, behavior: 'smooth' });
         },
@@ -2159,8 +2348,9 @@
             kodeSkko: '',
             nomenklatur: '',
             kategoriAnggaran: '',
-            bidangTerkait: 'SEMUA BIDANG',
-            paguAnggaran: 0
+            bidangTerkait: 'K3',
+            paguAnggaran: 0,
+            prk: '8219-UPDL Banjarbaru - PUSDIKLAT'
           };
         },
 
