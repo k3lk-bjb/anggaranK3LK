@@ -1117,17 +1117,17 @@
           </div>
         </div>
 
-        <!-- ==================== FORMAT CETAK PDF RESMI REKAP_PETTY (SESUAI TEMPLATE PDF) ==================== -->
+        <!-- ==================== FORMAT CETAK PDF RESMI REKAP_PETTY (PLN KIRI, DANANTARA KANAN, UKURAN 50%, 2 BARIS) ==================== -->
         <div x-show="printMode === 'rekap_petty'" class="hidden print-only w-full text-black">
-          <!-- BARIS HEADER LOGO PLN (KIRI) & DANANTARA (KANAN) -->
+          <!-- BARIS HEADER LOGO PLN (SEBELAH KIRI) & DANANTARA (SEBELAH KANAN) -->
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-            <!-- Kiri: Logo PLN Horizontal + Identitas Unit -->
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <!-- Sebelah Kiri: Logo PLN Horizontal (50% lebih ringkas: height 22px) + Teks 2 Baris Sejajar Tinggi Logo -->
+            <div style="display: flex; align-items: center; gap: 7px;">
               <img src="Logo_PLN_horizontal.png"
                 alt="Logo PLN"
                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                style="height: 40px; width: auto; max-width: 110px; object-fit: contain; display: block;" />
-              <svg viewBox="0 0 315 115" preserveAspectRatio="xMidYMid meet" style="height: 40px; width: auto; max-width: 110px; display: none;" xmlns="http://www.w3.org/2000/svg">
+                style="height: 22px; width: auto; max-width: 62px; object-fit: contain; display: block; flex-shrink: 0;" />
+              <svg viewBox="0 0 315 115" preserveAspectRatio="xMidYMid meet" style="height: 22px; width: auto; max-width: 62px; display: none; flex-shrink: 0;" xmlns="http://www.w3.org/2000/svg">
                 <rect x="0" y="0" width="112" height="115" fill="#F6EB14"/>
                 <path d="M18 43 Q 37 33, 56 43 T 94 43" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
                 <path d="M18 61 Q 37 51, 56 61 T 94 61" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
@@ -1136,20 +1136,19 @@
                 <text x="130" y="88" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="82" letter-spacing="4" fill="#189AD6">PLN</text>
               </svg>
 
-              <div style="font-size: 8.5pt; line-height: 1.25; font-weight: bold; color: #000;">
+              <div style="font-size: 6.5pt; line-height: 1.25; font-weight: bold; color: #000;">
                 <div>PT PLN (Persero)</div>
-                <div>PUSDIKLAT</div>
-                <div>UPDL BANJARBARU</div>
+                <div>PUSDIKLAT UPDL BANJARBARU</div>
               </div>
             </div>
 
-            <!-- Kanan: Logo Danantara Indonesia -->
-            <div>
+            <!-- Sebelah Kanan: Logo Danantara Indonesia (50% lebih ringkas: height 22px) -->
+            <div style="flex-shrink: 0;">
               <img src="danantara-logo-black-v3.png"
                 alt="Danantara Indonesia"
                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                style="height: 40px; width: auto; max-width: 165px; object-fit: contain; display: block;" />
-              <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 40px; width: auto; max-width: 165px; display: none;" xmlns="http://www.w3.org/2000/svg">
+                style="height: 22px; width: auto; max-width: 90px; object-fit: contain; display: block;" />
+              <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 22px; width: auto; max-width: 90px; display: none;" xmlns="http://www.w3.org/2000/svg">
                 <path d="M14 12 H66 C100 12 120 33 120 65 C120 97 100 118 66 118 H14 C39 102 51 85 51 65 C51 45 39 28 14 12 Z" fill="#000000"/>
                 <path d="M21 53 C49 41 77 42 100 53 C85 58 67 60 51 64 L21 53 Z" fill="#E30613"/>
                 <path d="M30 67 C53 61 77 63 98 72 C83 78 66 83 53 90 L30 67 Z" fill="#FFFFFF"/>
@@ -1263,7 +1262,7 @@
             <span style="font-style: italic; font-weight: bold;" x-text="terbilangRupiah(selectedRekapMonth.totalRealisasi)"></span>
           </div>
 
-          <!-- PENGESAHAN 2 KOLOM (MENYETUJUI / MANAGER & YANG MEMBUAT / TL K3L DAN KAM) -->
+          <!-- PENGESAHAN 2 KOLOM -->
           <table style="width: 100%; text-align: center; font-size: 9pt; border-collapse: collapse;">
             <tr>
               <td style="width: 50%; padding: 2px 8px;"></td>
