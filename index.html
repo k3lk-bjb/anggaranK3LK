@@ -73,12 +73,12 @@
       .mskko-print-table {
         width: 100% !important;
         border-collapse: collapse !important;
-        font-size: 6.5pt !important;
+        font-size: 6.8pt !important;
       }
       .mskko-print-table th,
       .mskko-print-table td {
         border: 1px solid #000 !important;
-        padding: 2.5px 4px !important;
+        padding: 3px 5px !important;
         color: #000 !important;
         vertical-align: middle !important;
       }
@@ -1053,6 +1053,7 @@
               <button @click="monTab = 'petty'" :class="monTab === 'petty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
                 class="px-4 py-1.5 rounded-lg text-xs font-bold transition">2. Petty Cash Bulanan</button>
             </div>
+            <!-- Tombol Cetak khusus untuk Tab 1: Anggaran Tahunan (M.SKKO) -->
             <button x-show="monTab === 'tahunan'" @click="triggerPrint('mskko')"
               class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm">
               <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF M.SKKO
@@ -1060,7 +1061,7 @@
           </div>
         </div>
 
-        <!-- TAB 1: MONITORING ANGGARAN TAHUNAN (M.SKKO - TAMPILAN LAYAR SESUAI DOKUMEN M.SKKO.PDF) -->
+        <!-- TAB 1: MONITORING ANGGARAN TAHUNAN (M.SKKO) -->
         <div x-show="monTab === 'tahunan'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -1128,28 +1129,25 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI M.SKKO (DENGAN KOTAK KOSONG KETERANGAN UNTUK DIISI MANUAL) -->
+        <!-- FORMAT CETAK PDF RESMI M.SKKO (TANPA KOLOM DETAIL, DENGAN KOTAK KOSONG KETERANGAN UNTUK DIISI MANUAL) -->
         <div x-show="printMode === 'mskko'" class="hidden print-only w-full text-black">
-          <!-- Judul Dokumen M.SKKO -->
           <div style="text-align: center; font-weight: bold; font-size: 10pt; line-height: 1.3; margin-bottom: 8px;">
             <div x-text="'MONITORING PENGELOLAAN ANGGARAN OPERASI TAHUN ' + selectedYear"></div>
             <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
           </div>
 
-          <!-- Tabel Monitoring M.SKKO -->
           <table class="mskko-print-table" style="margin-bottom: 12px;">
             <thead>
               <tr>
-                <th style="width: 8%;">BIDANG</th>
-                <th style="width: 3.5%;">No</th>
-                <th style="width: 14%;">PRK</th>
-                <th style="width: 21%;">URAIAN KEGIATAN</th>
-                <th style="width: 16.5%;">DETAIL</th>
-                <th style="width: 9.5%;">NILAI PAGU<br/>PENETAPAN<br/>(Rp)</th>
-                <th style="width: 9.5%;">REALISASI<br/>TERBAYAR (Rp)</th>
-                <th style="width: 6.5%;">Penyerapan<br/>Anggaran</th>
-                <th style="width: 8.5%;">SISA<br/>ANGGARAN<br/>(Rp)</th>
-                <th style="width: 3%;">KETERANGAN</th>
+                <th style="width: 9%;">BIDANG</th>
+                <th style="width: 4%;">No</th>
+                <th style="width: 17%;">PRK</th>
+                <th style="width: 28%;">URAIAN KEGIATAN</th>
+                <th style="width: 11%;">NILAI PAGU<br/>PENETAPAN<br/>(Rp)</th>
+                <th style="width: 11%;">REALISASI<br/>TERBAYAR (Rp)</th>
+                <th style="width: 7%;">Penyerapan<br/>Anggaran</th>
+                <th style="width: 9%;">SISA<br/>ANGGARAN<br/>(Rp)</th>
+                <th style="width: 4%;">KETERANGAN</th>
               </tr>
             </thead>
             <tbody>
@@ -1159,7 +1157,6 @@
                   <td style="text-align: center;" x-text="idx + 1"></td>
                   <td x-text="row.prkDisplay"></td>
                   <td x-text="row.Nomenklatur"></td>
-                  <td x-text="row.Kategori_Anggaran"></td>
                   <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.pagu)"></td>
                   <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(row.terserap)"></td>
                   <td style="text-align: right; white-space: nowrap;" x-text="row.pagu > 0 ? row.persen.toFixed(2) + '%' : '#DIV/0!'"></td>
@@ -1169,11 +1166,10 @@
                 </tr>
               </template>
               <tr x-show="filteredSkkoSummary.length === 0">
-                <td colspan="10" style="text-align: center; padding: 10px;">Belum ada data Master Anggaran (SKKO) untuk tahun ini.</td>
+                <td colspan="9" style="text-align: center; padding: 10px;">Belum ada data Master Anggaran (SKKO) untuk tahun ini.</td>
               </tr>
-              <!-- Baris TOTAL -->
               <tr style="font-weight: bold; background-color: #f8fafc;">
-                <td colspan="5" style="text-align: center;">TOTAL</td>
+                <td colspan="4" style="text-align: center;">TOTAL</td>
                 <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(mskkoTotals.totalPagu)"></td>
                 <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(mskkoTotals.totalRealisasi)"></td>
                 <td style="text-align: right; white-space: nowrap;" x-text="mskkoTotals.totalPagu > 0 ? mskkoTotals.persen.toFixed(2) + '%' : '0.00%'"></td>
@@ -1183,7 +1179,6 @@
             </tbody>
           </table>
 
-          <!-- Blok Pengesahan 2 Kolom (Diketahui Oleh MANAGER & Dibuat Oleh TL K3L dan KAM) -->
           <table style="width: 100%; text-align: center; font-size: 7.5pt; margin-top: 10px; border-collapse: collapse;">
             <tr>
               <td style="width: 50%; padding: 1px 8px;"></td>
@@ -1216,7 +1211,7 @@
           </div>
         </div>
 
-        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN -->
+        <!-- TAB 2: MONITORING PETTY CASH TIAP BULAN (TOMBOL UNDUH PER BARIS BULAN) -->
         <div x-show="monTab === 'petty'" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -1262,7 +1257,7 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY -->
+        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY BULANAN (TERPISAH DARI M.SKKO) -->
         <div x-show="printMode === 'rekap_petty'" class="hidden print-only w-full text-black">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
             <div style="flex-shrink: 0;">
