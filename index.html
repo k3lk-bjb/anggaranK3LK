@@ -1117,11 +1117,26 @@
           </div>
         </div>
 
-        <!-- ==================== FORMAT CETAK PDF RESMI REKAP_PETTY (PLN KIRI, DANANTARA KANAN, UKURAN 50%, 2 BARIS) ==================== -->
+        <!-- ==================== FORMAT CETAK PDF RESMI REKAP_PETTY (DANANTARA KIRI, PLN KANAN) ==================== -->
         <div x-show="printMode === 'rekap_petty'" class="hidden print-only w-full text-black">
-          <!-- BARIS HEADER LOGO PLN (SEBELAH KIRI) & DANANTARA (SEBELAH KANAN) -->
+          <!-- BARIS HEADER LOGO DANANTARA (SEBELAH KIRI) & PLN (SEBELAH KANAN) -->
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-            <!-- Sebelah Kiri: Logo PLN Horizontal (50% lebih ringkas: height 22px) + Teks 2 Baris Sejajar Tinggi Logo -->
+            <!-- Sebelah Kiri: Logo Danantara Indonesia (height 22px) -->
+            <div style="flex-shrink: 0;">
+              <img src="danantara-logo-black-v3.png"
+                alt="Danantara Indonesia"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                style="height: 22px; width: auto; max-width: 90px; object-fit: contain; display: block;" />
+              <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 22px; width: auto; max-width: 90px; display: none;" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 12 H66 C100 12 120 33 120 65 C120 97 100 118 66 118 H14 C39 102 51 85 51 65 C51 45 39 28 14 12 Z" fill="#000000"/>
+                <path d="M21 53 C49 41 77 42 100 53 C85 58 67 60 51 64 L21 53 Z" fill="#E30613"/>
+                <path d="M30 67 C53 61 77 63 98 72 C83 78 66 83 53 90 L30 67 Z" fill="#FFFFFF"/>
+                <text x="136" y="58" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Danantara</text>
+                <text x="136" y="109" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Indonesia</text>
+              </svg>
+            </div>
+
+            <!-- Sebelah Kanan: Logo PLN Horizontal (height 22px) + Teks 2 Baris Sejajar Tinggi Logo -->
             <div style="display: flex; align-items: center; gap: 7px;">
               <img src="Logo_PLN_horizontal.png"
                 alt="Logo PLN"
@@ -1136,25 +1151,10 @@
                 <text x="130" y="88" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="82" letter-spacing="4" fill="#189AD6">PLN</text>
               </svg>
 
-              <div style="font-size: 6.5pt; line-height: 1.25; font-weight: bold; color: #000;">
+              <div style="font-size: 6.5pt; line-height: 1.25; font-weight: bold; color: #000; text-align: left;">
                 <div>PT PLN (Persero)</div>
                 <div>PUSDIKLAT UPDL BANJARBARU</div>
               </div>
-            </div>
-
-            <!-- Sebelah Kanan: Logo Danantara Indonesia (50% lebih ringkas: height 22px) -->
-            <div style="flex-shrink: 0;">
-              <img src="danantara-logo-black-v3.png"
-                alt="Danantara Indonesia"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                style="height: 22px; width: auto; max-width: 90px; object-fit: contain; display: block;" />
-              <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 22px; width: auto; max-width: 90px; display: none;" xmlns="http://www.w3.org/2000/svg">
-                <path d="M14 12 H66 C100 12 120 33 120 65 C120 97 100 118 66 118 H14 C39 102 51 85 51 65 C51 45 39 28 14 12 Z" fill="#000000"/>
-                <path d="M21 53 C49 41 77 42 100 53 C85 58 67 60 51 64 L21 53 Z" fill="#E30613"/>
-                <path d="M30 67 C53 61 77 63 98 72 C83 78 66 83 53 90 L30 67 Z" fill="#FFFFFF"/>
-                <text x="136" y="58" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Danantara</text>
-                <text x="136" y="109" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Indonesia</text>
-              </svg>
             </div>
           </div>
 
