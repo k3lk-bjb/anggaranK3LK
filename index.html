@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIMKAS BIDANG — Monitoring Kas & Anggaran K3L</title>
+  <title>KAS — Monitoring Kas & Anggaran K3LK</title>
   <link rel="icon" type="image/svg+xml" href="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" />
   
   <!-- Tailwind CSS, Alpine.js, Chart.js, Lucide Icons & Tesseract.js OCR -->
@@ -145,7 +145,7 @@
         <div x-show="!sidebarCollapsed" class="flex items-center gap-2.5 overflow-hidden whitespace-nowrap">
           <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo" class="w-8 h-8 object-contain flex-shrink-0" />
           <div>
-            <h1 class="text-base font-bold tracking-tight text-indigo-700 leading-tight">SIMKAS <span class="text-slate-800">BIDANG</span></h1>
+            <h1 class="text-base font-bold tracking-tight text-indigo-700 leading-tight">KAS <span class="text-slate-800">K3LK BJB</span></h1>
             <p class="text-[10px] text-slate-400">K3 • Keamanan • Lingkungan</p>
           </div>
         </div>
@@ -200,8 +200,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Dashboard Keuangan Bidang</h2>
-            <p class="text-sm text-slate-500"
-              x-text="(dashBidangFilter === 'ALL' ? 'Ringkasan seluruh bidang (K3, Keamanan, Lingkungan)' : 'Ringkasan khusus Bidang ' + dashBidangFilter) + ' — Tahun ' + selectedYear"></p>
+            <p class="text-sm text-slate-500" x-text="'Ringkasan penyerapan anggaran SKKO & Petty Cash Tahun ' + selectedYear"></p>
           </div>
           <div class="flex items-center gap-2">
             <select x-model="dashBidangFilter" @change="renderCharts()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
@@ -213,16 +212,15 @@
           </div>
         </div>
 
-        <!-- 4 KPI Cards (Otomatis menyesuaikan filter bidang & pagu bidang) -->
+        <!-- 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between">
-              <p class="text-xs font-semibold text-slate-400 uppercase"
-                x-text="dashBidangFilter === 'ALL' ? 'Total Pagu SKKO (' + selectedYear + ')' : 'Pagu ' + dashBidangFilter + ' (' + selectedYear + ')'"></p>
+              <p class="text-xs font-semibold text-slate-400 uppercase">Total Pagu SKKO (<span x-text="selectedYear"></span>)</p>
               <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="wallet" class="w-4 h-4"></i></div>
             </div>
             <p class="text-2xl font-bold text-slate-900 mt-3" x-text="formatRupiah(kpi.totalPagu)"></p>
-            <p class="text-xs text-slate-400 mt-1" x-text="dashBidangFilter === 'ALL' ? 'Penetapan Kantor Induk (Semua Bidang)' : 'Alokasi Pagu Bidang ' + dashBidangFilter"></p>
+            <p class="text-xs text-slate-400 mt-1">Penetapan Kantor Induk</p>
           </div>
 
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -232,9 +230,9 @@
             </div>
             <p class="text-2xl font-bold text-emerald-600 mt-3" x-text="formatRupiah(kpi.totalTerserap)"></p>
             <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-              <div class="h-full rounded-full" :class="kpi.persenSerapan > 100 ? 'bg-rose-500' : 'bg-emerald-500'" :style="'width:' + Math.min(kpi.persenSerapan, 100) + '%'"></div>
+              <div class="bg-emerald-500 h-full rounded-full" :style="'width:' + Math.min(kpi.persenSerapan, 100) + '%'"></div>
             </div>
-            <p class="text-xs text-slate-500 mt-1" x-text="kpi.persenSerapan.toFixed(2) + '% dari pagu'"></p>
+            <p class="text-xs text-slate-500 mt-1" x-text="kpi.persenSerapan.toFixed(1) + '% dari total pagu'"></p>
           </div>
 
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -242,7 +240,7 @@
               <p class="text-xs font-semibold text-slate-400 uppercase">Sisa Anggaran Tahunan</p>
               <div class="p-2 bg-sky-50 text-sky-600 rounded-lg"><i data-lucide="piggy-bank" class="w-4 h-4"></i></div>
             </div>
-            <p class="text-2xl font-bold mt-3" :class="kpi.sisaAnggaran < 0 ? 'text-rose-600' : 'text-sky-600'" x-text="formatRupiah(kpi.sisaAnggaran)"></p>
+            <p class="text-2xl font-bold text-sky-600 mt-3" x-text="formatRupiah(kpi.sisaAnggaran)"></p>
             <p class="text-xs text-slate-400 mt-1">Saldo tersedia s.d. akhir tahun</p>
           </div>
 
@@ -256,45 +254,10 @@
           </div>
         </div>
 
-        <!-- KARTU PERSENTASE PENYERAPAN TIAP BIDANG (HANYA TAMPIL SAAT ALL BIDANG) -->
-        <div x-show="dashBidangFilter === 'ALL'" x-transition class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <template x-for="b in bidangResume" :key="b.bidang">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div class="flex items-center justify-between mb-2">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold"
-                  :class="{
-                    'bg-amber-100 text-amber-800': b.bidang === 'K3',
-                    'bg-blue-100 text-blue-800': b.bidang === 'KEAMANAN',
-                    'bg-emerald-100 text-emerald-800': b.bidang === 'LINGKUNGAN'
-                  }"
-                  x-text="'Bidang ' + b.bidang"></span>
-                <span class="text-sm font-extrabold font-mono"
-                  :class="b.persen > 100 ? 'text-rose-600' : 'text-slate-900'"
-                  x-text="b.persen.toFixed(2) + '%'"></span>
-              </div>
-              <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-2">
-                <div class="h-full rounded-full transition-all duration-300"
-                  :class="{
-                    'bg-rose-500': b.persen > 100,
-                    'bg-amber-500': b.persen <= 100 && b.bidang === 'K3',
-                    'bg-blue-500': b.persen <= 100 && b.bidang === 'KEAMANAN',
-                    'bg-emerald-500': b.persen <= 100 && b.bidang === 'LINGKUNGAN'
-                  }"
-                  :style="'width:' + Math.min(b.persen, 100) + '%'"></div>
-              </div>
-              <div class="flex justify-between text-[11px] text-slate-500">
-                <span>Terserap: <strong class="text-slate-700" x-text="formatRupiah(b.terserap)"></strong></span>
-                <span>Pagu: <strong class="text-slate-700" x-text="formatRupiah(b.pagu)"></strong></span>
-              </div>
-            </div>
-          </template>
-        </div>
-
         <!-- Charts Row -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 text-sm mb-1"
-              x-text="dashBidangFilter === 'ALL' ? 'Tren Penyerapan Anggaran Bulanan (VIP vs Petty Cash)' : 'Tren Penyerapan Bulanan Bidang ' + dashBidangFilter + ' (VIP vs Petty Cash)'"></h3>
+            <h3 class="font-bold text-slate-800 text-sm mb-1">Tren Penyerapan Anggaran Bulanan (VIP vs Petty Cash)</h3>
             <p class="text-xs text-slate-400 mb-4">Realisasi pengeluaran per bulan sepanjang tahun berjalan</p>
             <div class="h-64">
               <canvas id="chartBulanan"></canvas>
@@ -302,21 +265,18 @@
           </div>
 
           <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 text-sm mb-1"
-              x-text="dashBidangFilter === 'ALL' ? 'Proporsi Serapan per Bidang' : 'Proporsi Sumber Anggaran (' + dashBidangFilter + ')'"></h3>
-            <p class="text-xs text-slate-400 mb-4"
-              x-text="dashBidangFilter === 'ALL' ? 'Distribusi realisasi K3, Keamanan & Lingkungan' : 'Perbandingan realisasi VIP vs Petty Cash'"></p>
+            <h3 class="font-bold text-slate-800 text-sm mb-1">Proporsi Serapan per Bidang</h3>
+            <p class="text-xs text-slate-400 mb-4">Distribusi realisasi K3, Keamanan & Lingkungan</p>
             <div class="h-64 flex items-center justify-center">
               <canvas id="chartBidang"></canvas>
             </div>
           </div>
         </div>
 
-        <!-- Tabel Serapan per Kategori SKKO (Otomatis disaring sesuai filter bidang) -->
+        <!-- Tabel Serapan per Kategori SKKO -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="font-bold text-slate-800 text-sm"
-              x-text="dashBidangFilter === 'ALL' ? 'Ringkasan Penyerapan per Kategori SKKO (Semua Bidang)' : 'Ringkasan Penyerapan per Kategori SKKO — Bidang ' + dashBidangFilter"></h3>
+            <h3 class="font-bold text-slate-800 text-sm">Ringkasan Penyerapan per Kategori SKKO</h3>
             <button @click="switchMenu('monitoring')" class="text-xs font-semibold text-indigo-600 hover:underline">Lihat Monitoring Detail &rarr;</button>
           </div>
           <div class="overflow-x-auto">
@@ -332,7 +292,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="row in dashSkkoSummary" :key="row.ID_SKKO">
+                <template x-for="row in skkoSummary" :key="row.ID_SKKO">
                   <tr class="hover:bg-slate-50/70">
                     <td class="px-6 py-3">
                       <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-bold text-slate-700" x-text="row.bidangDisplay"></span>
@@ -355,8 +315,8 @@
                     </td>
                   </tr>
                 </template>
-                <tr x-show="dashSkkoSummary.length === 0">
-                  <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada data Master Anggaran (SKKO) untuk bidang/tahun ini.</td>
+                <tr x-show="skkoSummary.length === 0">
+                  <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada data Master Anggaran (SKKO) untuk tahun ini.</td>
                 </tr>
               </tbody>
             </table>
@@ -716,7 +676,7 @@
         </div>
       </section>
 
-      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH - TANPA KODE SKKO) ==================== -->
+      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH + FORMAT CETAK PDF RESMI) ==================== -->
       <section x-show="activeMenu === 'rab'" x-cloak>
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 no-print">
           <div>
@@ -738,7 +698,7 @@
           </div>
         </div>
 
-        <!-- Form Input RAB Bulanan (Kode SKKO Dihapus) -->
+        <!-- Form Input RAB Bulanan -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 no-print">
           <h3 class="font-bold text-slate-800 text-sm mb-3">Tambah Item Perencanaan Petty Cash</h3>
           <form @submit.prevent="submitRAB" class="grid grid-cols-1 md:grid-cols-6 gap-3">
@@ -758,11 +718,20 @@
                 <option value="LINGKUNGAN">LINGKUNGAN</option>
               </select>
             </div>
-            <div class="md:col-span-3">
+            <div class="md:col-span-2">
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Uraian Kebutuhan</label>
               <input type="text" x-model="formRab.uraianKebutuhan" @input="formRab.uraianKebutuhan = formRab.uraianKebutuhan.toUpperCase()" required
                 placeholder="CONTOH: PENGISIAN ULANG KOTAK P3K"
                 class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kode SKKO</label>
+              <select x-model="formRab.kodeSkko" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">
+                <option value="">-- SKKO --</option>
+                <template x-for="sk in skkoByYear" :key="sk.ID_SKKO">
+                  <option :value="sk.Kode_SKKO" x-text="sk.Kode_SKKO"></option>
+                </template>
+              </select>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -806,7 +775,7 @@
           </div>
         </div>
 
-        <!-- TAMPILAN LAYAR RAB (TANPA KOLOM KODE SKKO) -->
+        <!-- TAMPILAN LAYAR RAB -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -814,6 +783,7 @@
                 <tr>
                   <th class="px-4 py-3">No</th>
                   <th class="px-4 py-3">Bidang</th>
+                  <th class="px-4 py-3">Kode SKKO</th>
                   <th class="px-4 py-3">Jenis Pekerjaan / Item</th>
                   <th class="px-4 py-3 text-center">Satuan</th>
                   <th class="px-4 py-3 text-center">Volume</th>
@@ -827,6 +797,7 @@
                   <tr>
                     <td class="px-4 py-3 text-xs text-slate-500" x-text="idx + 1"></td>
                     <td class="px-4 py-3 font-bold text-xs" x-text="r.Bidang"></td>
+                    <td class="px-4 py-3 font-mono text-xs text-indigo-700" x-text="r.Kode_SKKO"></td>
                     <td class="px-4 py-3 font-medium text-slate-800" x-text="r.Uraian_Kebutuhan"></td>
                     <td class="px-4 py-3 text-center text-xs" x-text="r.Satuan"></td>
                     <td class="px-4 py-3 text-center text-xs font-semibold" x-text="r.Qty"></td>
@@ -846,27 +817,27 @@
                   </tr>
                 </template>
                 <tr x-show="filteredRAB.length === 0">
-                  <td colspan="8" class="px-6 py-8 text-center text-slate-400">Belum ada rencana anggaran Petty Cash untuk bulan ini.</td>
+                  <td colspan="9" class="px-6 py-8 text-center text-slate-400">Belum ada rencana anggaran Petty Cash untuk bulan ini.</td>
                 </tr>
               </tbody>
               <tfoot class="bg-slate-50 text-xs border-t border-slate-200">
                 <tr>
-                  <td colspan="6" class="px-4 py-2 text-right font-bold uppercase text-slate-600">Subtotal :</td>
+                  <td colspan="7" class="px-4 py-2 text-right font-bold uppercase text-slate-600">Subtotal :</td>
                   <td class="px-4 py-2 text-right font-bold text-slate-900" x-text="formatRupiah(rabCalculation.subtotal)"></td>
                   <td></td>
                 </tr>
                 <tr>
-                  <td colspan="6" class="px-4 py-2 text-right font-semibold uppercase text-slate-500">DPP Nilai Lain (11/12) :</td>
+                  <td colspan="7" class="px-4 py-2 text-right font-semibold uppercase text-slate-500">DPP Nilai Lain (11/12) :</td>
                   <td class="px-4 py-2 text-right font-semibold text-slate-700" x-text="formatRupiah(rabCalculation.dpp)"></td>
                   <td></td>
                 </tr>
                 <tr>
-                  <td colspan="6" class="px-4 py-2 text-right font-semibold uppercase text-slate-500">PPN (12% x DPP) :</td>
+                  <td colspan="7" class="px-4 py-2 text-right font-semibold uppercase text-slate-500">PPN (12% x DPP) :</td>
                   <td class="px-4 py-2 text-right font-semibold text-slate-700" x-text="formatRupiah(rabCalculation.ppn)"></td>
                   <td></td>
                 </tr>
                 <tr class="bg-indigo-50/70 text-sm">
-                  <td colspan="6" class="px-4 py-2.5 text-right font-extrabold uppercase text-indigo-900">Total Permintaan RAB :</td>
+                  <td colspan="7" class="px-4 py-2.5 text-right font-extrabold uppercase text-indigo-900">Total Permintaan RAB :</td>
                   <td class="px-4 py-2.5 text-right font-extrabold text-indigo-700" x-text="formatRupiah(rabCalculation.total)"></td>
                   <td></td>
                 </tr>
@@ -1158,51 +1129,14 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI M.SKKO (DANANTARA KIRI, PLN KANAN, + RESUME PENYERAPAN TIAP BIDANG DI BAWAH) -->
+        <!-- FORMAT CETAK PDF RESMI M.SKKO (HANYA MUNCUL SAAT printMode === 'mskko') -->
         <div :class="printMode === 'mskko' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
-          <!-- BARIS HEADER LOGO DANANTARA (KIRI) & PLN (KANAN) -->
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-            <div style="flex-shrink: 0;">
-              <img src="danantara-logo-black-v3.png"
-                alt="Danantara Indonesia"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                style="height: 22px; width: auto; max-width: 90px; object-fit: contain; display: block;" />
-              <svg viewBox="0 0 430 130" preserveAspectRatio="xMidYMid meet" style="height: 22px; width: auto; max-width: 90px; display: none;" xmlns="http://www.w3.org/2000/svg">
-                <path d="M14 12 H66 C100 12 120 33 120 65 C120 97 100 118 66 118 H14 C39 102 51 85 51 65 C51 45 39 28 14 12 Z" fill="#000000"/>
-                <path d="M21 53 C49 41 77 42 100 53 C85 58 67 60 51 64 L21 53 Z" fill="#E30613"/>
-                <path d="M30 67 C53 61 77 63 98 72 C83 78 66 83 53 90 L30 67 Z" fill="#FFFFFF"/>
-                <text x="136" y="58" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Danantara</text>
-                <text x="136" y="109" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="45" letter-spacing="-0.8" fill="#000000">Indonesia</text>
-              </svg>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 7px;">
-              <img src="Logo_PLN_horizontal.png"
-                alt="Logo PLN"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                style="height: 22px; width: auto; max-width: 62px; object-fit: contain; display: block; flex-shrink: 0;" />
-              <svg viewBox="0 0 315 115" preserveAspectRatio="xMidYMid meet" style="height: 22px; width: auto; max-width: 62px; display: none; flex-shrink: 0;" xmlns="http://www.w3.org/2000/svg">
-                <rect x="0" y="0" width="112" height="115" fill="#F6EB14"/>
-                <path d="M18 43 Q 37 33, 56 43 T 94 43" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
-                <path d="M18 61 Q 37 51, 56 61 T 94 61" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
-                <path d="M18 79 Q 37 69, 56 79 T 94 79" fill="none" stroke="#189AD6" stroke-width="6.5" stroke-linecap="round"/>
-                <polygon points="64,13 33,64 55,64 46,104 82,51 59,51" fill="#ED1C24"/>
-                <text x="130" y="88" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="82" letter-spacing="4" fill="#189AD6">PLN</text>
-              </svg>
-
-              <div style="font-size: 6.5pt; line-height: 1.25; font-weight: bold; color: #000; text-align: left;">
-                <div>PT PLN (Persero)</div>
-                <div>PUSDIKLAT UPDL BANJARBARU</div>
-              </div>
-            </div>
-          </div>
-
           <div style="text-align: center; font-weight: bold; font-size: 10pt; line-height: 1.3; margin-bottom: 8px;">
             <div x-text="'MONITORING PENGELOLAAN ANGGARAN OPERASI TAHUN ' + selectedYear"></div>
             <div>PT PLN (PERSERO) UPDL BANJARBARU</div>
           </div>
 
-          <table class="mskko-print-table" style="margin-bottom: 10px;">
+          <table class="mskko-print-table" style="margin-bottom: 12px;">
             <thead>
               <tr>
                 <th style="width: 9%;">BIDANG</th>
@@ -1244,41 +1178,6 @@
             </tbody>
           </table>
 
-          <!-- TABEL RESUME PENYERAPAN ANGGARAN MASING-MASING BIDANG -->
-          <div style="margin-bottom: 10px;">
-            <div style="font-size: 7.5pt; font-weight: bold; margin-bottom: 3px;">Resume Penyerapan Anggaran per Bidang :</div>
-            <table class="mskko-print-table" style="width: 75%;">
-              <thead>
-                <tr>
-                  <th style="width: 24%;">BIDANG</th>
-                  <th style="width: 20%;">PAGU PENETAPAN (Rp)</th>
-                  <th style="width: 20%;">REALISASI TERBAYAR (Rp)</th>
-                  <th style="width: 16%;">PENYERAPAN (%)</th>
-                  <th style="width: 20%;">SISA ANGGARAN (Rp)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <template x-for="b in bidangResume" :key="'print-res-' + b.bidang">
-                  <tr>
-                    <td style="font-weight: bold;" x-text="b.bidang"></td>
-                    <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(b.pagu)"></td>
-                    <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(b.terserap)"></td>
-                    <td style="text-align: right; white-space: nowrap;" x-text="b.pagu > 0 ? b.persen.toFixed(2) + '%' : '0.00%'"></td>
-                    <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(b.sisa)"></td>
-                  </tr>
-                </template>
-                <tr style="font-weight: bold; background-color: #f8fafc;">
-                  <td style="text-align: center;">TOTAL</td>
-                  <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(bidangResumeTotal.pagu)"></td>
-                  <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(bidangResumeTotal.terserap)"></td>
-                  <td style="text-align: right; white-space: nowrap;" x-text="bidangResumeTotal.pagu > 0 ? bidangResumeTotal.persen.toFixed(2) + '%' : '0.00%'"></td>
-                  <td style="text-align: right; white-space: nowrap;" x-text="formatIntegerUS(bidangResumeTotal.sisa)"></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- BLOK PENGESAHAN -->
           <table style="width: 100%; text-align: center; font-size: 7.5pt; margin-top: 10px; border-collapse: collapse;">
             <tr>
               <td style="width: 50%; padding: 1px 8px;"></td>
@@ -1306,7 +1205,7 @@
 
           <div style="margin-top: 10px; font-size: 7.5pt;">
             <div style="font-weight: bold; margin-bottom: 3px;">Keterangan :</div>
-            <div style="border: 1px solid #000; width: 100%; height: 46px;"></div>
+            <div style="border: 1px solid #000; width: 100%; height: 52px;"></div>
           </div>
         </div>
 
@@ -2265,6 +2164,30 @@
           return this.db.masterJenis.filter(m => m.Tipe === 'SATUAN').map(m => m.Nilai);
         },
 
+        get kpi() {
+          const expList = this.pengeluaranByYear.filter(p =>
+            this.dashBidangFilter === 'ALL' || String(p.Bidang).toUpperCase() === this.dashBidangFilter
+          );
+          const totalPagu = this.skkoByYear.reduce((sum, s) => sum + (Number(s.Pagu_Anggaran) || 0), 0);
+          const totalTerserap = expList.reduce((sum, p) => sum + (Number(p.Total_Biaya) || 0), 0);
+          const sisaAnggaran = totalPagu - totalTerserap;
+          const persenSerapan = totalPagu > 0 ? (totalTerserap / totalPagu) * 100 : 0;
+
+          const pendingVip = expList.filter(p =>
+            p.Sumber_Anggaran === 'VIP' && p.Status_Penagihan !== 'Lunas'
+          );
+          const tagihanBelumBayar = pendingVip.reduce((sum, p) => sum + (Number(p.Total_Biaya) || 0), 0);
+
+          return {
+            totalPagu,
+            totalTerserap,
+            sisaAnggaran,
+            persenSerapan,
+            tagihanBelumBayar,
+            jumlahTagihanPending: pendingVip.length
+          };
+        },
+
         get skkoSummary() {
           return this.skkoByYear.map(sk => {
             const matchingExp = this.pengeluaranByYear.filter(p =>
@@ -2273,4 +2196,277 @@
             const serapVip = matchingExp.filter(p => p.Sumber_Anggaran === 'VIP').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
             const serapPetty = matchingExp.filter(p => p.Sumber_Anggaran === 'Petty Cash').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
             const terserap = serapVip + serapPetty;
-            const pagu =
+            const pagu = Number(sk.Pagu_Anggaran) || 0;
+            const sisa = pagu - terserap;
+            const persen = pagu > 0 ? (terserap / pagu) * 100 : 0;
+
+            let bidangDisplay = String(sk.Bidang_Terkait || '').trim().toUpperCase();
+            if (!bidangDisplay || bidangDisplay === 'SEMUA BIDANG') {
+              const kat = String(sk.Kategori_Anggaran || '').toUpperCase();
+              if (kat.includes('KAM') || kat.includes('KEAMANAN')) bidangDisplay = 'KEAMANAN';
+              else if (kat.includes('LING')) bidangDisplay = 'LINGKUNGAN';
+              else bidangDisplay = 'K3';
+            }
+
+            const prkDisplay = String(sk.PRK || '').trim() || '8219-UPDL Banjarbaru - PUSDIKLAT';
+
+            return { ...sk, serapVip, serapPetty, terserap, pagu, sisa, persen, bidangDisplay, prkDisplay };
+          });
+        },
+
+        get filteredSkkoSummary() {
+          if (this.mskkoBidangFilter === 'ALL') return this.skkoSummary;
+          return this.skkoSummary.filter(s => s.bidangDisplay === this.mskkoBidangFilter);
+        },
+
+        get mskkoTotals() {
+          const rows = this.filteredSkkoSummary;
+          const totalPagu = rows.reduce((s, r) => s + r.pagu, 0);
+          const totalRealisasi = rows.reduce((s, r) => s + r.terserap, 0);
+          const totalSisa = totalPagu - totalRealisasi;
+          const persen = totalPagu > 0 ? (totalRealisasi / totalPagu) * 100 : 0;
+          return { totalPagu, totalRealisasi, totalSisa, persen };
+        },
+
+        get filteredPengeluaran() {
+          return this.pengeluaranByYear.filter(p => {
+            if (this.expFilter.bidang !== 'ALL' && String(p.Bidang).toUpperCase() !== this.expFilter.bidang) return false;
+            if (this.expFilter.sumber !== 'ALL' && p.Sumber_Anggaran !== this.expFilter.sumber) return false;
+            if (this.expFilter.month && !String(p.Tanggal).startsWith(this.expFilter.month)) return false;
+            if (this.expFilter.search) {
+              const q = this.expFilter.search.toLowerCase();
+              const text = `${p.Nama_Barang_Jasa} ${p.Kode_SKKO} ${p.Nomenklatur_SKKO} ${p.No_Invoice_Kwitansi} ${p.Keterangan}`.toLowerCase();
+              if (!text.includes(q)) return false;
+            }
+            return true;
+          }).reverse();
+        },
+
+        get vipTransactions() {
+          return this.pengeluaranByYear.filter(p => p.Sumber_Anggaran === 'VIP').reverse();
+        },
+
+        get billingStats() {
+          const vips = this.vipTransactions;
+          return {
+            belumDitagih: vips.filter(v => v.Status_Penagihan === 'Belum Ditagih').reduce((s, v) => s + (Number(v.Total_Biaya) || 0), 0),
+            prosesVerifikasi: vips.filter(v => v.Status_Penagihan === 'Proses Verifikasi').reduce((s, v) => s + (Number(v.Total_Biaya) || 0), 0),
+            lunas: vips.filter(v => v.Status_Penagihan === 'Lunas').reduce((s, v) => s + (Number(v.Total_Biaya) || 0), 0)
+          };
+        },
+
+        get filteredRAB() {
+          return this.db.rabPetty.filter(r =>
+            Number(r.Tahun) === Number(this.selectedYear) &&
+            String(r.Bulan).padStart(2, '0') === this.rabMonthFilter
+          );
+        },
+
+        get rabCalculation() {
+          const subtotal = this.filteredRAB.reduce((s, r) => s + (Number(r.Total_RAB) || 0), 0);
+          const dpp = Math.round((subtotal * 11) / 12);
+          const ppn = Math.round(dpp * 0.12);
+          const total = subtotal + ppn;
+          return { subtotal, dpp, ppn, total };
+        },
+
+        get monthlyPettyMonitoring() {
+          return this.monthsList.map(m => {
+            const prefix = `${this.selectedYear}-${m.val}`;
+            const rencana = this.db.rabPetty
+              .filter(r => Number(r.Tahun) === Number(this.selectedYear) && String(r.Bulan).padStart(2, '0') === m.val)
+              .reduce((s, r) => s + (Number(r.Total_RAB) || 0), 0);
+
+            const realisasiBulan = this.pengeluaranByYear.filter(p =>
+              p.Sumber_Anggaran === 'Petty Cash' && String(p.Tanggal).startsWith(prefix)
+            );
+            const k3 = realisasiBulan.filter(p => String(p.Bidang).toUpperCase() === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const keamanan = realisasiBulan.filter(p => String(p.Bidang).toUpperCase() === 'KEAMANAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const lingkungan = realisasiBulan.filter(p => String(p.Bidang).toUpperCase() === 'LINGKUNGAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+            const totalRealisasi = k3 + keamanan + lingkungan;
+
+            return {
+              bulan: m.val,
+              namaBulan: m.label,
+              rencana,
+              k3,
+              keamanan,
+              lingkungan,
+              totalRealisasi,
+              selisih: rencana - totalRealisasi
+            };
+          });
+        },
+
+        /* ==================== ACTIONS ==================== */
+        onSelectSkkoExp() {
+          const found = this.skkoByYear.find(s => s.Kode_SKKO === this.formExp.kodeSkko);
+          this.formExp.nomenklaturSkko = found ? found.Nomenklatur : '';
+        },
+
+        async submitPengeluaran() {
+          const ok = await this.postAction('addPengeluaran', { payload: this.formExp });
+          if (ok) {
+            this.formExp.namaBarang = '';
+            this.formExp.qty = 1;
+            this.formExp.hargaSatuan = 0;
+            this.formExp.noInvoice = '';
+            this.formExp.keterangan = '';
+            this.clearNotaScan();
+          }
+        },
+
+        async updateBilling(id, status, noInvoice) {
+          await this.postAction('updateStatusTagihan', { id, status, noInvoice });
+        },
+
+        async submitSKKO() {
+          const ok = await this.postAction('saveSKKO', { payload: this.formSkko });
+          if (ok) this.resetFormSkko();
+        },
+
+        editSKKO(sk) {
+          this.formSkko = {
+            idSkko: sk.ID_SKKO,
+            tahun: sk.Tahun,
+            kodeSkko: sk.Kode_SKKO,
+            nomenklatur: sk.Nomenklatur,
+            kategoriAnggaran: sk.Kategori_Anggaran,
+            bidangTerkait: sk.Bidang_Terkait || 'K3',
+            paguAnggaran: sk.Pagu_Anggaran,
+            prk: sk.PRK || '8219-UPDL Banjarbaru - PUSDIKLAT'
+          };
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        resetFormSkko() {
+          this.formSkko = {
+            idSkko: '',
+            tahun: this.selectedYear,
+            kodeSkko: '',
+            nomenklatur: '',
+            kategoriAnggaran: '',
+            bidangTerkait: 'K3',
+            paguAnggaran: 0,
+            prk: '8219-UPDL Banjarbaru - PUSDIKLAT'
+          };
+        },
+
+        async submitRAB() {
+          this.formRab.tahun = this.selectedYear;
+          const ok = await this.postAction('addRAB', { payload: this.formRab });
+          if (ok) {
+            this.formRab.uraianKebutuhan = '';
+            this.formRab.qty = 1;
+            this.formRab.hargaSatuan = 0;
+          }
+        },
+
+        async updateRabStatus(id, status) {
+          await this.postAction('updateStatusRAB', { id, status });
+        },
+
+        async submitMasterJenis() {
+          const ok = await this.postAction('addMasterJenis', { payload: this.formMaster });
+          if (ok) {
+            this.formMaster.nilai = '';
+            this.formMaster.keterangan = '';
+          }
+        },
+
+        async deleteItem(actionName, id) {
+          if (!confirm('Yakin ingin menghapus data ini dari Spreadsheet?')) return;
+          await this.postAction(actionName, { id });
+        },
+
+        downloadRABCSV() {
+          const headers = ['No', 'Jenis Pekerjaan / Item', 'Satuan', 'Volume', 'Harga Satuan', 'Jumlah'];
+          const rows = this.filteredRAB.map((r, i) => [
+            i + 1, `"${r.Uraian_Kebutuhan}"`, r.Satuan, r.Qty, r.Harga_Satuan, r.Total_RAB
+          ]);
+          rows.push(['', 'SUBTOTAL', '', '', '', this.rabCalculation.subtotal]);
+          rows.push(['', 'DPP NILAI LAIN', '', '', '', this.rabCalculation.dpp]);
+          rows.push(['', 'PPN (12%)', '', '', '', this.rabCalculation.ppn]);
+          rows.push(['', 'TOTAL', '', '', '', this.rabCalculation.total]);
+
+          const csv = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+          const link = document.createElement('a');
+          link.setAttribute('href', encodeURI(csv));
+          link.setAttribute('download', `RAB_Petty_Cash_${this.selectedYear}_${this.rabMonthFilter}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        },
+
+        /* ==================== CHARTS ==================== */
+        renderCharts() {
+          if (this.activeMenu !== 'dashboard') return;
+
+          const ctxBulanan = document.getElementById('chartBulanan');
+          const ctxBidang = document.getElementById('chartBidang');
+          if (!ctxBulanan || !ctxBidang) return;
+
+          const expFiltered = this.pengeluaranByYear.filter(p =>
+            this.dashBidangFilter === 'ALL' || String(p.Bidang).toUpperCase() === this.dashBidangFilter
+          );
+
+          const vipMonthly = this.monthsList.map(m => {
+            const pref = `${this.selectedYear}-${m.val}`;
+            return expFiltered.filter(p => p.Sumber_Anggaran === 'VIP' && String(p.Tanggal).startsWith(pref))
+              .reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          });
+
+          const pettyMonthly = this.monthsList.map(m => {
+            const pref = `${this.selectedYear}-${m.val}`;
+            return expFiltered.filter(p => p.Sumber_Anggaran === 'Petty Cash' && String(p.Tanggal).startsWith(pref))
+              .reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          });
+
+          if (this.chartBulananInstance) this.chartBulananInstance.destroy();
+          this.chartBulananInstance = new Chart(ctxBulanan, {
+            type: 'bar',
+            data: {
+              labels: this.monthsList.map(m => m.label.substring(0, 3)),
+              datasets: [
+                { label: 'VIP', data: vipMonthly, backgroundColor: '#6366f1', borderRadius: 6 },
+                { label: 'Petty Cash', data: pettyMonthly, backgroundColor: '#14b8a6', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { stacked: true, grid: { display: false } },
+                y: { stacked: true, ticks: { callback: v => 'Rp ' + (v / 1000000).toFixed(0) + ' jt' } }
+              }
+            }
+          });
+
+          const totalK3 = this.pengeluaranByYear.filter(p => p.Bidang === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          const totalKeamanan = this.pengeluaranByYear.filter(p => p.Bidang === 'KEAMANAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+          const totalLingkungan = this.pengeluaranByYear.filter(p => p.Bidang === 'LINGKUNGAN').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
+
+          if (this.chartBidangInstance) this.chartBidangInstance.destroy();
+          this.chartBidangInstance = new Chart(ctxBidang, {
+            type: 'doughnut',
+            data: {
+              labels: ['K3', 'Keamanan', 'Lingkungan'],
+              datasets: [{
+                data: [totalK3, totalKeamanan, totalLingkungan],
+                backgroundColor: ['#f59e0b', '#3b82f6', '#10b981'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '68%',
+              plugins: { legend: { position: 'bottom' } }
+            }
+          });
+        }
+      };
+    }
+  </script>
+</body>
+</html>
