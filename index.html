@@ -137,7 +137,7 @@
   </div>
 
   <div class="min-h-screen flex flex-col md:flex-row">
-    <!-- Sidebar Navigation -->
+    <!-- Sidebar Navigation (Bersih tanpa dropdown Tahun di bawah) -->
     <aside :class="sidebarCollapsed ? 'md:w-20' : 'md:w-64'"
       class="w-full bg-white border-r border-slate-200 flex-shrink-0 transition-all duration-300 flex flex-col no-print">
       
@@ -175,15 +175,7 @@
         </template>
       </nav>
 
-      <div class="p-3 border-t border-slate-100 space-y-2">
-        <div x-show="!sidebarCollapsed" class="px-3 py-2 bg-slate-50 rounded-xl border border-slate-200/70">
-          <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Tahun Anggaran Aktif</label>
-          <select x-model="selectedYear" @change="renderCharts()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
-            <template x-for="yr in availableYears" :key="yr">
-              <option :value="yr" x-text="'Tahun ' + yr"></option>
-            </template>
-          </select>
-        </div>
+      <div class="p-3 border-t border-slate-100">
         <button @click="fetchData()" :class="sidebarCollapsed ? 'justify-center' : 'px-3.5'"
           class="w-full flex items-center gap-3 py-2 text-xs text-slate-500 hover:text-indigo-600 hover:bg-slate-50 rounded-xl transition">
           <i data-lucide="refresh-cw" class="w-4 h-4 flex-shrink-0"></i>
@@ -203,8 +195,15 @@
             <p class="text-sm text-slate-500"
               x-text="(dashBidangFilter === 'ALL' ? 'Ringkasan seluruh bidang (K3, Keamanan, Lingkungan)' : 'Ringkasan khusus Bidang ' + dashBidangFilter) + ' — Tahun ' + selectedYear"></p>
           </div>
-          <div class="flex items-center gap-2">
-            <select x-model="dashBidangFilter" @change="renderCharts()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
+          <div class="flex flex-wrap items-center gap-2">
+            <select x-model="selectedYear" @change="renderCharts()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-indigo-700">
+              <template x-for="yr in availableYears" :key="yr">
+                <option :value="yr" x-text="'Tahun ' + yr"></option>
+              </template>
+            </select>
+            <select x-model="dashBidangFilter" @change="renderCharts()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
               <option value="ALL">Semua Bidang (K3, Keamanan, Lingkungan)</option>
               <option value="K3">Bidang K3</option>
               <option value="KEAMANAN">Bidang Keamanan</option>
@@ -213,7 +212,7 @@
           </div>
         </div>
 
-        <!-- 4 KPI Cards (Otomatis menyesuaikan filter bidang & pagu bidang) -->
+        <!-- 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between">
@@ -256,7 +255,7 @@
           </div>
         </div>
 
-        <!-- KARTU PERSENTASE PENYERAPAN TIAP BIDANG (HANYA TAMPIL SAAT ALL BIDANG) -->
+        <!-- KARTU PERSENTASE PENYERAPAN TIAP BIDANG (SAAT ALL BIDANG) -->
         <div x-show="dashBidangFilter === 'ALL'" x-transition class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <template x-for="b in bidangResume" :key="b.bidang">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -312,7 +311,7 @@
           </div>
         </div>
 
-        <!-- Tabel Serapan per Kategori SKKO (Otomatis disaring sesuai filter bidang) -->
+        <!-- Tabel Serapan per Kategori SKKO -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <h3 class="font-bold text-slate-800 text-sm"
@@ -364,7 +363,7 @@
         </div>
       </section>
 
-      <!-- ==================== 2. DATA PENGELUARAN + MODUL SCAN NOTA OCR ==================== -->
+      <!-- ==================== 2. DATA PENGELUARAN + OCR + EDIT ==================== -->
       <section x-show="activeMenu === 'pengeluaran'" x-cloak class="no-print">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -378,10 +377,10 @@
           </button>
         </div>
 
-        <!-- Form Input Pengeluaran -->
+        <!-- Form Input / Edit Pengeluaran -->
         <div x-show="showFormPengeluaran" x-transition class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
-            <h3 class="font-bold text-slate-800">Form Transaksi Pembelian / Pengeluaran</h3>
+            <h3 class="font-bold text-slate-800" x-text="formExp.idTransaksi ? 'Edit Transaksi Pengeluaran' : 'Form Transaksi Pembelian / Pengeluaran'"></h3>
             <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">
               <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Didukung Auto-OCR & Penyimpanan Eviden Drive
             </span>
@@ -555,9 +554,13 @@
             </div>
 
             <div class="md:col-span-4 flex justify-end gap-2 pt-2">
+              <button type="button" x-show="formExp.idTransaksi" @click="resetFormExp()"
+                class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-semibold">
+                Batal Edit
+              </button>
               <button type="submit" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl text-sm font-semibold shadow-sm">
                 <i data-lucide="save" class="w-4 h-4"></i>
-                <span>Simpan Pengeluaran</span>
+                <span x-text="formExp.idTransaksi ? 'Update Pengeluaran' : 'Simpan Pengeluaran'"></span>
               </button>
             </div>
           </form>
@@ -625,6 +628,9 @@
                         class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold mr-1" title="Lihat Bukti Nota di Google Drive">
                         <i data-lucide="image" class="w-3.5 h-3.5"></i> Nota
                       </a>
+                      <button @click="editPengeluaran(item)" class="text-indigo-600 hover:text-indigo-800 p-1 mr-0.5" title="Edit Data">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                      </button>
                       <button @click="deleteItem('deletePengeluaran', item.ID_Transaksi)" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                       </button>
@@ -716,7 +722,7 @@
         </div>
       </section>
 
-      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH - TANPA KODE SKKO) ==================== -->
+      <!-- ==================== 4. RENCANA ANGGARAN (RAB PETTY CASH + EDIT) ==================== -->
       <section x-show="activeMenu === 'rab'" x-cloak>
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 no-print">
           <div>
@@ -724,7 +730,14 @@
             <p class="text-sm text-slate-500">Perencanaan kebutuhan bulanan (RAB Petty) & cetak PDF resmi format PT PLN (Persero) UPDL Banjarbaru.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select x-model="rabMonthFilter" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium">
+            <select x-model="selectedYear"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-indigo-700">
+              <template x-for="yr in availableYears" :key="yr">
+                <option :value="yr" x-text="'Tahun ' + yr"></option>
+              </template>
+            </select>
+            <select x-model="rabMonthFilter"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium">
               <template x-for="m in monthsList" :key="m.val">
                 <option :value="m.val" x-text="m.label"></option>
               </template>
@@ -738,9 +751,9 @@
           </div>
         </div>
 
-        <!-- Form Input RAB Bulanan (Kode SKKO Dihapus) -->
+        <!-- Form Input / Edit RAB Bulanan -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 no-print">
-          <h3 class="font-bold text-slate-800 text-sm mb-3">Tambah Item Perencanaan Petty Cash</h3>
+          <h3 class="font-bold text-slate-800 text-sm mb-3" x-text="formRab.idRab ? 'Edit Item Perencanaan Petty Cash' : 'Tambah Item Perencanaan Petty Cash'"></h3>
           <form @submit.prevent="submitRAB" class="grid grid-cols-1 md:grid-cols-6 gap-3">
             <div>
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bulan</label>
@@ -784,9 +797,13 @@
                 Estimasi Subtotal: <strong class="text-indigo-700 text-sm" x-text="formatRupiah((Number(formRab.qty)||0)*(Number(formRab.hargaSatuan)||0))"></strong>
               </div>
             </div>
-            <div class="md:col-span-2 flex items-end justify-end">
+            <div class="md:col-span-2 flex items-end justify-end gap-2">
+              <button type="button" x-show="formRab.idRab" @click="resetFormRab()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">
+                Batal
+              </button>
               <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-semibold">
-                + Tambahkan ke RAB
+                <span x-text="formRab.idRab ? 'Update Item RAB' : '+ Tambahkan ke RAB'"></span>
               </button>
             </div>
           </form>
@@ -806,7 +823,7 @@
           </div>
         </div>
 
-        <!-- TAMPILAN LAYAR RAB (TANPA KOLOM KODE SKKO) -->
+        <!-- TAMPILAN LAYAR RAB -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -839,7 +856,10 @@
                         <option value="DIAJUKAN">DIAJUKAN</option>
                         <option value="DISETUJUI">DISETUJUI</option>
                       </select>
-                      <button @click="deleteItem('deleteRAB', r.ID_RAB)" class="text-slate-400 hover:text-rose-600 p-1">
+                      <button @click="editRAB(r)" class="text-indigo-600 hover:text-indigo-800 p-1" title="Edit Item RAB">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button @click="deleteItem('deleteRAB', r.ID_RAB)" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       </button>
                     </td>
@@ -875,7 +895,7 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI RAB (HANYA MUNCUL SAAT printMode === 'rab') -->
+        <!-- FORMAT CETAK PDF RESMI RAB -->
         <div :class="printMode === 'rab' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
           <table class="rab-header-table" style="margin-bottom: 10px;">
             <tr>
@@ -1076,13 +1096,18 @@
             <p class="text-sm text-slate-500">Perbandingan pagu vs realisasi untuk Anggaran Tahunan (M.SKKO) dan Petty Cash Bulanan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <select x-model="selectedYear"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-700">
+              <template x-for="yr in availableYears" :key="yr">
+                <option :value="yr" x-text="'Tahun ' + yr"></option>
+              </template>
+            </select>
             <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
               <button @click="monTab = 'tahunan'" :class="monTab === 'tahunan' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
                 class="px-4 py-1.5 rounded-lg text-xs font-bold transition">1. Anggaran Tahunan (M.SKKO)</button>
               <button @click="monTab = 'petty'" :class="monTab === 'petty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
                 class="px-4 py-1.5 rounded-lg text-xs font-bold transition">2. Petty Cash Bulanan</button>
             </div>
-            <!-- Tombol Cetak khusus untuk Tab 1: Anggaran Tahunan (M.SKKO) -->
             <button x-show="monTab === 'tahunan'" @click="triggerPrint('mskko')"
               class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm">
               <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF M.SKKO
@@ -1158,9 +1183,8 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI M.SKKO (DANANTARA KIRI, PLN KANAN, + RESUME PENYERAPAN TIAP BIDANG DI BAWAH) -->
+        <!-- FORMAT CETAK PDF RESMI M.SKKO -->
         <div :class="printMode === 'mskko' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
-          <!-- BARIS HEADER LOGO DANANTARA (KIRI) & PLN (KANAN) -->
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
             <div style="flex-shrink: 0;">
               <img src="danantara-logo-black-v3.png"
@@ -1244,7 +1268,6 @@
             </tbody>
           </table>
 
-          <!-- TABEL RESUME PENYERAPAN ANGGARAN MASING-MASING BIDANG -->
           <div style="margin-bottom: 10px;">
             <div style="font-size: 7.5pt; font-weight: bold; margin-bottom: 3px;">Resume Penyerapan Anggaran per Bidang :</div>
             <table class="mskko-print-table" style="width: 75%;">
@@ -1278,7 +1301,6 @@
             </table>
           </div>
 
-          <!-- BLOK PENGESAHAN -->
           <table style="width: 100%; text-align: center; font-size: 7.5pt; margin-top: 10px; border-collapse: collapse;">
             <tr>
               <td style="width: 50%; padding: 1px 8px;"></td>
@@ -1356,7 +1378,7 @@
           </div>
         </div>
 
-        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY BULANAN (HANYA MUNCUL SAAT printMode === 'rekap_petty') -->
+        <!-- FORMAT CETAK PDF RESMI REKAP_PETTY BULANAN -->
         <div :class="printMode === 'rekap_petty' ? 'print-only' : 'no-print'" class="hidden w-full text-black">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
             <div style="flex-shrink: 0;">
@@ -1523,9 +1545,17 @@
 
       <!-- ==================== 6. MASTER ANGGARAN (SKKO / M.SKKO) ==================== -->
       <section x-show="activeMenu === 'master_skko'" x-cloak class="no-print">
-        <div class="mb-6">
-          <h2 class="text-2xl font-bold text-slate-900">Master Anggaran Tahunan (SKKO)</h2>
-          <p class="text-sm text-slate-500">Kelola pagu & nomenklatur SKKO (Bidang, PRK, Uraian Kegiatan, Detail & Pagu Penetapan) per tahun anggaran.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Anggaran Tahunan (SKKO)</h2>
+            <p class="text-sm text-slate-500">Kelola pagu & nomenklatur SKKO (Bidang, PRK, Uraian Kegiatan, Detail & Pagu Penetapan) per tahun anggaran.</p>
+          </div>
+          <select x-model="selectedYear"
+            class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-indigo-700 w-fit">
+            <template x-for="yr in availableYears" :key="yr">
+              <option :value="yr" x-text="'Tahun ' + yr"></option>
+            </template>
+          </select>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-6">
@@ -1764,6 +1794,7 @@
         ],
 
         formExp: {
+          idTransaksi: '',
           tanggal: new Date().toISOString().slice(0, 10),
           namaBarang: '',
           satuan: 'PCS',
@@ -1793,6 +1824,7 @@
         },
 
         formRab: {
+          idRab: '',
           tahun: currentYear,
           bulan: currentMonth,
           bidang: 'K3',
@@ -2220,7 +2252,7 @@
 
         async postAction(action, payloadObj) {
           this.loading = true;
-          this.loadingText = action === 'addPengeluaran' && payloadObj.payload?.fotoNotaBase64
+          this.loadingText = (action === 'addPengeluaran' || action === 'updatePengeluaran') && payloadObj.payload?.fotoNotaBase64
             ? 'Mengunggah bukti nota ke Google Drive & menyimpan data...'
             : 'Menyimpan perubahan...';
           try {
@@ -2291,13 +2323,11 @@
           });
         },
 
-        // Filter SKKO untuk Dashboard sesuai pilihan dropdown dashBidangFilter
         get dashSkkoSummary() {
           if (this.dashBidangFilter === 'ALL') return this.skkoSummary;
           return this.skkoSummary.filter(s => s.bidangDisplay === this.dashBidangFilter);
         },
 
-        // KPI Dashboard yang sudah menyesuaikan filter bidang (termasuk Total Pagu per bidang)
         get kpi() {
           const expList = this.pengeluaranByYear.filter(p =>
             this.dashBidangFilter === 'ALL' || String(p.Bidang).toUpperCase() === this.dashBidangFilter
@@ -2322,7 +2352,6 @@
           };
         },
 
-        // Resume Penyerapan Anggaran per Bidang (untuk Kartu Persentase di Dashboard & Tabel Cetak M.SKKO)
         get bidangResume() {
           const bidangList = ['K3', 'KEAMANAN', 'LINGKUNGAN'];
           return bidangList.map(b => {
@@ -2436,15 +2465,55 @@
           this.formExp.nomenklaturSkko = found ? found.Nomenklatur : '';
         },
 
+        editPengeluaran(item) {
+          this.showFormPengeluaran = true;
+          this.formExp = {
+            idTransaksi: item.ID_Transaksi,
+            tanggal: String(item.Tanggal || '').substring(0, 10),
+            namaBarang: item.Nama_Barang_Jasa || '',
+            satuan: item.Satuan || 'PCS',
+            qty: Number(item.Qty) || 1,
+            hargaSatuan: Number(item.Harga_Satuan) || 0,
+            sumberAnggaran: item.Sumber_Anggaran || 'Petty Cash',
+            bidang: String(item.Bidang || '').toUpperCase(),
+            kodeSkko: item.Kode_SKKO || '',
+            nomenklaturSkko: item.Nomenklatur_SKKO || '',
+            statusPenagihan: item.Status_Penagihan || 'Belum Ditagih',
+            noInvoice: item.No_Invoice_Kwitansi === '-' ? '' : (item.No_Invoice_Kwitansi || ''),
+            keterangan: item.Keterangan || '',
+            fotoNotaBase64: ''
+          };
+          this.$nextTick(() => {
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        },
+
+        resetFormExp() {
+          this.formExp = {
+            idTransaksi: '',
+            tanggal: new Date().toISOString().slice(0, 10),
+            namaBarang: '',
+            satuan: 'PCS',
+            qty: 1,
+            hargaSatuan: 0,
+            sumberAnggaran: 'Petty Cash',
+            bidang: '',
+            kodeSkko: '',
+            nomenklaturSkko: '',
+            statusPenagihan: 'Belum Ditagih',
+            noInvoice: '',
+            keterangan: '',
+            fotoNotaBase64: ''
+          };
+          this.clearNotaScan();
+        },
+
         async submitPengeluaran() {
-          const ok = await this.postAction('addPengeluaran', { payload: this.formExp });
+          const action = this.formExp.idTransaksi ? 'updatePengeluaran' : 'addPengeluaran';
+          const ok = await this.postAction(action, { payload: this.formExp });
           if (ok) {
-            this.formExp.namaBarang = '';
-            this.formExp.qty = 1;
-            this.formExp.hargaSatuan = 0;
-            this.formExp.noInvoice = '';
-            this.formExp.keterangan = '';
-            this.clearNotaScan();
+            this.resetFormExp();
           }
         },
 
@@ -2484,14 +2553,44 @@
           };
         },
 
+        editRAB(r) {
+          this.formRab = {
+            idRab: r.ID_RAB,
+            tahun: Number(r.Tahun) || this.selectedYear,
+            bulan: String(r.Bulan).padStart(2, '0'),
+            bidang: String(r.Bidang || 'K3').toUpperCase(),
+            kodeSkko: '',
+            uraianKebutuhan: r.Uraian_Kebutuhan || '',
+            satuan: r.Satuan || 'LOT',
+            qty: Number(r.Qty) || 1,
+            hargaSatuan: Number(r.Harga_Satuan) || 0,
+            statusPengajuan: r.Status_Pengajuan || 'DIAJUKAN'
+          };
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        resetFormRab() {
+          this.formRab = {
+            idRab: '',
+            tahun: this.selectedYear,
+            bulan: this.rabMonthFilter,
+            bidang: 'K3',
+            kodeSkko: '',
+            uraianKebutuhan: '',
+            satuan: 'LOT',
+            qty: 1,
+            hargaSatuan: 0,
+            statusPengajuan: 'DIAJUKAN'
+          };
+        },
+
         async submitRAB() {
           this.formRab.tahun = this.selectedYear;
           this.formRab.kodeSkko = '';
-          const ok = await this.postAction('addRAB', { payload: this.formRab });
+          const action = this.formRab.idRab ? 'updateRAB' : 'addRAB';
+          const ok = await this.postAction(action, { payload: this.formRab });
           if (ok) {
-            this.formRab.uraianKebutuhan = '';
-            this.formRab.qty = 1;
-            this.formRab.hargaSatuan = 0;
+            this.resetFormRab();
           }
         },
 
@@ -2531,7 +2630,7 @@
           document.body.removeChild(link);
         },
 
-        /* ==================== CHARTS (ADAPTIF SESUAI FILTER BIDANG) ==================== */
+        /* ==================== CHARTS ==================== */
         renderCharts() {
           if (this.activeMenu !== 'dashboard') return;
 
@@ -2575,7 +2674,6 @@
             }
           });
 
-          // Chart Donut: saat ALL tampilkan K3/Keamanan/Lingkungan, saat filter 1 bidang tampilkan VIP vs Petty Cash bidang tersebut
           if (this.chartBidangInstance) this.chartBidangInstance.destroy();
           if (this.dashBidangFilter === 'ALL') {
             const totalK3 = this.pengeluaranByYear.filter(p => String(p.Bidang).toUpperCase() === 'K3').reduce((s, p) => s + (Number(p.Total_Biaya) || 0), 0);
